@@ -29,12 +29,13 @@ struct CitySearchView: View {
                 .listStyle(PlainListStyle())
             }
             .navigationTitle("Add City")
-            .navigationBarTitleDisplayMode(.inline)
-            .navigationBarItems(
-                leading: Button("Cancel") {
-                    dismiss()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") {
+                        dismiss()
+                    }
                 }
-            )
+            }
         }
     }
     
