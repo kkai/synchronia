@@ -22,7 +22,7 @@ Synchrona is a time zone management app built with SwiftUI for iOS, macOS, and v
 
 ### Testing
 - Run tests from Xcode using Cmd+U
-- Command line testing: `xcodebuild test -project Synchrona.xcodeproj -scheme Synchrona -destination 'platform=iOS Simulator,name=iPhone 15'`
+- UI tests (target `SynchronaUITests`, covers the bottom time-slider interaction): `xcodebuild test -project Synchrona.xcodeproj -scheme SynchronaUITests -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'`
 
 ## Project Structure
 
@@ -38,6 +38,8 @@ Synchrona/
     ├── CitySearchView.swift      # City search and selection interface
     ├── Assets.xcassets/          # App icons and assets
     └── Synchrona.entitlements    # App sandbox entitlements
+└── SynchronaUITests/             # XCUITest suite for the time slider interaction
+    └── SynchronaUITests.swift
 ```
 
 ## Key Configuration
