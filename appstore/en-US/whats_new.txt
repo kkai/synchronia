@@ -1,0 +1,7 @@
+First release.
+
+- A time slider that moves every city at once, with five minute snapping
+- A day strip under the slider that shows night, sunrise, noon, and dusk as color
+- City cards with large digits, day and night icons, and +1 DAY markers
+- Search and add cities, long press to remove
+- Runs on iPhone, iPad, and Mac

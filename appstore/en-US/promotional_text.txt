@@ -1,0 +1,1 @@
+Drag the slider and every city moves together. Finding a call time that works for Tokyo, New York, and you takes a few seconds.

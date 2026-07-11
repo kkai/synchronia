@@ -69,6 +69,18 @@ class TimeZoneStore: ObservableObject {
         }
         loadCities()
         addLocalCityIfNeeded()
+        // App Store screenshot runs pass -uitest-demo for a populated city list
+        if ProcessInfo.processInfo.arguments.contains("-uitest-demo") {
+            cities.removeAll { !$0.isLocal }
+            for demo in [("New York", "America/New_York"),
+                         ("Tokyo", "Asia/Tokyo"),
+                         ("London", "Europe/London"),
+                         ("Sydney", "Australia/Sydney")] {
+                cities.append(CityTimeZone(cityName: demo.0,
+                                           timeZoneIdentifier: demo.1,
+                                           isLocal: false))
+            }
+        }
         // Initialize to current hour (0-23)
         let currentHour = Calendar.current.component(.hour, from: Date())
         timeOffset = TimeInterval(currentHour) * 3600
