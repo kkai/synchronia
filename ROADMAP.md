@@ -1,0 +1,123 @@
+# Synchrona roadmap: 1.0 → 2.0
+
+Synchrona 1.0 is a faithful take on the classic Synchronize idea: bold city
+rows, one shared time, a scrubber at the bottom. This roadmap grows it into a
+cross-zone planning tool without losing that one-gesture core.
+
+Sources for each item: `[code]` = gap in the current source, `[synchronize]` /
+`[miranda]` = the two inspiration apps, `[workspace]` = a pattern proven in
+Kai's other apps (numeriqo, aimemo, gait, blanks), `[market]` = table stakes
+among current competitors (Time Zone Slider, Horzono, World Time Widget all
+ship sliders; Horzono and World Time Widget sync via iCloud and carry large
+city databases).
+
+---
+
+## 1.1 — Polish (correctness and quick wins)
+
+Why first: everything later builds on a trustworthy core, a real city catalog,
+and a settings surface to hang options on.
+
+- **Settings screen.** Simple `Form`, same shape as numeriqo/aimemo settings.
+  First entries: 12/24-hour toggle (Miranda has both formats; we hardcode
+  `h:mm a` in `CityTimeZone.timeString`), follow-locale default. `[miranda]`
+  `[workspace]` `[code]`
+- **Real city catalog.** Replace the 20 hardcoded entries in
+  `Models.swift` (`WorldCity.popularCities`) with a bundled catalog built from
+  `TimeZone.knownTimeZoneIdentifiers` plus curated display names and
+  coordinates (coordinates unlock 1.2). Horzono advertises 25,000 cities; we
+  don't need that, but 20 is too few. `[code]` `[market]`
+- **List management.** Drag to reorder, swipe to delete (context menu stays).
+  Persist order. `[code]`
+- **Bug fixes.** `dayOffset(from:for:)` compares day-of-month numbers and
+  breaks across month boundaries (Jul 31 vs Aug 1 → -30). `CityTimeZone.id`
+  is `let id = UUID()` so identity churns on every decode. Projection is
+  `startOfDay + offset`, which drifts around DST transitions. `[code]`
+- **Modernize state.** `TimeZoneStore: ObservableObject` → `@Observable`
+  (the pattern in aimemo/gait). Add Swift Testing unit tests for the time
+  math (offset projection, day offset, DST edges) — numeriqo's test suite is
+  the maturity baseline in this workspace. `[workspace]`
+- **Store hygiene.** visionOS layered app icon (blocks shipping the xros
+  build); macOS screenshots for the Mac listing. `[code]`
+
+## 1.2 — True light (deepen the signature)
+
+Why second: the day strip is the app's identity; making it honest needs the
+1.1 coordinates.
+
+- **Real sunrise and sunset.** Compute solar times per city from coordinates
+  instead of the fixed 6:00–20:00 heuristic in `isDaytime`. Sun/moon icons
+  become truthful; each card can carry a thin per-city day strip whose dawn
+  and dusk sit where they actually are for that city and date. This makes the
+  gradient a real instrument, not a decoration. `[code]`
+- **Scrub across days.** Synchronize scoped the slider to one day; keep that
+  feel but let the scrub continue past midnight into adjacent days, with the
+  date shown when you leave today. `[synchronize]` `[code]`
+- **Fine scrub.** Press and hold to switch the strip into minute-level
+  scrubbing — Miranda's expand-the-dial trick translated to our slider. Add
+  haptic ticks on 5-minute snaps and hour boundaries. `[miranda]`
+- **Copy a time snapshot.** One action that puts "16:00 CEST = 10:00 EST =
+  23:00 JST, Fri Jul 17" on the clipboard / share sheet — Miranda's most
+  practical feature. `[miranda]`
+
+## 1.3 — Every surface
+
+Why third: none of Kai's apps ship widgets, watch apps, menu bar extras, or
+App Intents yet, so each is new infrastructure; the payoff is that a time app
+is exactly the app people want at a glance rather than opened.
+
+- **Widgets.** Home screen, lock screen, and StandBy: 2–4 chosen cities with
+  day/night tinting from 1.2. `[market]` (World Clock Time Zone Widget and
+  friends live entirely on this)
+- **macOS menu bar.** `MenuBarExtra` with the city list and a mini slider;
+  makes the Mac build genuinely mac-like instead of a ported window.
+- **watchOS.** Small watch app plus a complication showing one chosen second
+  zone.
+- **App Intents / Siri / Shortcuts.** "What time is it in Tokyo when it's
+  4 pm here?" — the scrub, as a sentence.
+
+## 1.4 — Together (sync and identity)
+
+Why fourth: sync is only worth shipping once the same list exists on more
+than one surface (1.3).
+
+- **iCloud sync** of the city list via `NSUbiquitousKeyValueStore` — the
+  list is tiny, so key-value sync beats CloudKit in complexity. Horzono and
+  World Time Widget both sync via iCloud; users will expect it. `[market]`
+- **Custom labels per city** ("Mom", "SF office") — the moment zones stand
+  for people, the app becomes personal. Move persistence to SwiftData (the
+  aimemo pattern) when this per-city metadata lands. `[workspace]`
+
+## 2.0 — Planner (the leap)
+
+Why last: this is the feature that changes what the app is for, and it needs
+everything above (catalog, honest daylight, sync, surfaces).
+
+- **Meeting planner.** Select cities, see a working-hours overlap matrix
+  colored by the day gradient, drag the scrubber to a slot where everyone is
+  awake, and create the calendar event via EventKit with one tap. The event
+  title carries the 1.2 time snapshot.
+- **Live Activity.** Countdown to the scheduled cross-zone call on the lock
+  screen and Dynamic Island.
+- **Monetization decision.** Two proven paths in this workspace: a StoreKit 2
+  tip jar (gait, blanks) or a free/pro split via
+  `SWIFT_ACTIVE_COMPILATION_CONDITIONS = PRO_VERSION` (numeriqo, aimemo).
+  Recommendation: tip jar in 1.x while the audience grows, then a Synchrona
+  Pro SKU at 2.0 where free keeps the full clock + slider and Pro carries the
+  planner, widgets, and sync. `[workspace]`
+- **Localization.** String Catalog with de-DE first — nothing in the
+  workspace is localized yet, and a time app has little text to translate.
+
+---
+
+## Engineering track (every release)
+
+- Keep the three interaction UI tests green; extend them alongside new
+  gestures (fine scrub, reorder).
+- `AppStoreScreenshots` test + `-uitest-demo` seed regenerate store
+  screenshots in one run; keep scenes in sync with new features.
+- Submissions go through AppShip (`appstore/SUBMISSION.md` has the record's
+  quirks: reused app id 6749289435, four platform versions, target the iOS
+  version explicitly).
+- Tag every submitted build (`v0.2.0` slider, `v0.3.0` redesign, `v1.0.0`
+  first store build, then per milestone above).
