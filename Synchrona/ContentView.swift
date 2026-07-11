@@ -36,7 +36,7 @@ struct ContentView: View {
 
             TimeSlider(timeOffset: $store.timeOffset)
         }
-        .background(Color.black)
+        .background(Theme.abyss)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showingCitySearch) {
             CitySearchView(store: store)
@@ -52,24 +52,23 @@ struct ContentView: View {
     private var header: some View {
         HStack {
             Text("synchrona")
-                .font(.largeTitle)
-                .fontWeight(.light)
-                .foregroundColor(.white)
-                .textCase(.lowercase)
+                .font(Theme.light(30))
+                .tracking(3)
+                .foregroundColor(Theme.paper)
 
             Spacer()
 
             Button(action: { showingCitySearch = true }) {
                 Image(systemName: "plus")
-                    .font(.title2)
-                    .foregroundColor(.white)
+                    .font(.title2.weight(.light))
+                    .foregroundColor(Theme.paper)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 15)
-        .background(Color.black)
+        .background(Theme.abyss)
         .frame(maxWidth: .infinity)
     }
 

@@ -4,55 +4,54 @@ struct TimeZoneCard: View {
     let city: CityTimeZone
     let time: Date
     let referenceTime: Date
-    
+
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text(city.cityName)
-                        .font(.title2)
-                        .fontWeight(.medium)
-                        .foregroundColor(.white)
-                    
+                        .font(Theme.medium(20))
+                        .foregroundColor(Theme.paper)
+
                     Spacer()
-                    
+
                     if city.isDaytime(for: time) {
                         Image(systemName: "sun.max.fill")
-                            .foregroundColor(.yellow)
+                            .foregroundColor(city.isLocal ? Theme.paper : Theme.solar)
                             .font(.title3)
                     } else {
                         Image(systemName: "moon.fill")
-                            .foregroundColor(.gray)
+                            .foregroundColor(city.isLocal ? Theme.paper.opacity(0.7) : Theme.lunar)
                             .font(.title3)
                     }
                 }
-                
+
                 Text(city.abbreviation)
-                    .font(.subheadline)
-                    .foregroundColor(.gray)
+                    .font(Theme.mono(13))
+                    .foregroundColor(city.isLocal ? Theme.paper.opacity(0.65) : Theme.mist)
             }
-            
+
             Spacer()
-            
+
             VStack(alignment: .trailing) {
-                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
                     Text(city.timeString(for: time))
-                        .font(.system(size: 48, weight: .ultraLight, design: .default))
-                        .foregroundColor(.white)
+                        .font(Theme.display(52))
+                        .foregroundColor(Theme.paper)
                         .monospacedDigit()
                         .accessibilityIdentifier("cardTime-\(city.cityName)")
-                    
+
                     VStack(alignment: .leading) {
                         Text(city.amPmString(for: time))
-                            .font(.title3)
-                            .foregroundColor(.white)
+                            .font(Theme.mono(15))
+                            .foregroundColor(city.isLocal ? Theme.paper.opacity(0.65) : Theme.mist)
                             .offset(y: -8)
-                        
+
                         let dayOffset = city.dayOffset(from: referenceTime, for: time)
                         if dayOffset != 0 {
                             Text(dayOffset > 0 ? "+\(dayOffset) DAY" : "\(dayOffset) DAY")
-                                .font(.caption)
-                                .foregroundColor(.orange)
+                                .font(Theme.mono(10, medium: true))
+                                .foregroundColor(city.isLocal ? Theme.paper : Theme.solar)
                                 .offset(y: -4)
                         }
                     }
@@ -63,7 +62,7 @@ struct TimeZoneCard: View {
         .padding(.horizontal, 20)
         .background(
             Rectangle()
-                .fill(city.isLocal ? Color.pink : Color.black)
+                .fill(city.isLocal ? Theme.meridian : Theme.panel)
         )
     }
 }

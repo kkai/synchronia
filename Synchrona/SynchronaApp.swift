@@ -9,9 +9,14 @@ import SwiftUI
 
 @main
 struct SynchronaApp: App {
+    init() {
+        FontLoader.registerAll()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .tint(Theme.meridian)
         }
     }
 }

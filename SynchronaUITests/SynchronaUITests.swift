@@ -9,6 +9,7 @@ final class SynchronaUITests: XCTestCase {
     @MainActor
     func testDraggingBottomSliderChangesCardTimes() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-uitest-reset"]
         app.launch()
 
         let slider = app.scrollViews["timeSlider"]
@@ -38,6 +39,7 @@ final class SynchronaUITests: XCTestCase {
     @MainActor
     func testVerticalListScrollDoesNotChangeTime() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-uitest-reset"]
         app.launch()
 
         let slider = app.scrollViews["timeSlider"]
@@ -58,6 +60,7 @@ final class SynchronaUITests: XCTestCase {
     @MainActor
     func testSliderMovesAllCityCardsTogether() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["-uitest-reset"]
         app.launch()
 
         let slider = app.scrollViews["timeSlider"]

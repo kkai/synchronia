@@ -30,12 +30,12 @@ struct TimeSlider: View {
                         ForEach(0...24, id: \.self) { hour in
                             VStack(spacing: 4) {
                                 Text("\(hour)")
-                                    .font(.system(size: 14, weight: .medium))
-                                    .foregroundColor(.white)
+                                    .font(Theme.mono(12))
+                                    .foregroundColor(Theme.mist)
                                     .frame(width: hourWidth)
 
                                 Rectangle()
-                                    .fill(Color.white)
+                                    .fill(Theme.paper.opacity(0.25))
                                     .frame(width: 1, height: 12)
                             }
                             .onTapGesture {
@@ -45,6 +45,17 @@ struct TimeSlider: View {
 
                         Spacer()
                             .frame(width: edgePadding)
+                    }
+                    .padding(.bottom, 12)
+                    // The signature day strip: 24 hours as the day cycle,
+                    // aligned so the gradient spans hour 0 to hour 24 exactly
+                    .overlay(alignment: .bottomLeading) {
+                        LinearGradient(gradient: Theme.dayCycle,
+                                       startPoint: .leading, endPoint: .trailing)
+                            .frame(width: 24 * hourWidth, height: 4)
+                            .clipShape(Capsule())
+                            .padding(.leading, edgePadding + hourWidth / 2)
+                            .padding(.bottom, 2)
                     }
                 }
                 .scrollPosition($position)
@@ -81,19 +92,19 @@ struct TimeSlider: View {
                     }
                 }
 
-                // Stationary pink triangle in center below slider
+                // Stationary cursor: triangle pointing up at the day strip
                 VStack {
                     Spacer()
                     Triangle()
-                        .fill(Color.pink)
-                        .frame(width: 12, height: 8)
+                        .fill(Theme.paper)
+                        .frame(width: 10, height: 7)
                         .rotationEffect(.degrees(180))
-                        .offset(y: 10)
+                        .offset(y: 9)
                 }
             }
         }
         .frame(height: 80)
-        .background(Color.black)
+        .background(Theme.abyss)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("timeSlider")
     }
@@ -124,5 +135,5 @@ struct Triangle: Shape {
 
 #Preview {
     TimeSlider(timeOffset: .constant(6 * 3600))
-        .background(Color.black)
+        .background(Theme.abyss)
 }

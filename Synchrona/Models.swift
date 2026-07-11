@@ -63,6 +63,10 @@ class TimeZoneStore: ObservableObject {
     private let citiesKey = "SavedCities"
     
     init() {
+        // UI tests pass -uitest-reset for a deterministic starting state
+        if ProcessInfo.processInfo.arguments.contains("-uitest-reset") {
+            userDefaults.removeObject(forKey: citiesKey)
+        }
         loadCities()
         addLocalCityIfNeeded()
         // Initialize to current hour (0-23)
