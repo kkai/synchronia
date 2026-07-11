@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synchrona — one slider, every city</title>
+<meta name="description" content="Synchrona shows the current time in every city you care about. Drag the slider and every city moves together.">
+<link rel="icon" href="images/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@200;300;400;500&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --abyss: #0A0F1C;
+  --panel: #0F1526;
+  --meridian: #2E45E6;
+  --solar: #FFB627;
+  --lunar: #9BB0D4;
+  --paper: #F2F5FA;
+  --mist: #7C8698;
+  --border: rgba(242, 245, 250, 0.08);
+  --sans: "Fira Sans", -apple-system, system-ui, sans-serif;
+  --mono: "Fira Mono", "SF Mono", monospace;
+  --daycycle: linear-gradient(to right,
+    #101736 0%, #1C2C5C 20.8%, #D97E5A 29.2%, #FFB627 50%,
+    #D96A4F 70.8%, #4A3670 79.2%, #101736 100%);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--abyss);
+  color: var(--paper);
+  font-family: var(--sans);
+  font-weight: 300;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--lunar); }
+
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+/* Header */
+header {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+header .wrap { display: flex; align-items: center; justify-content: space-between; }
+.wordmark {
+  font-size: 22px; font-weight: 300; letter-spacing: 0.18em;
+  color: var(--paper); text-decoration: none;
+}
+nav a {
+  color: var(--mist); text-decoration: none; font-size: 14px; margin-left: 24px;
+}
+nav a:hover { color: var(--paper); }
+
+/* Hero */
+.hero { text-align: center; padding: 88px 0 48px; }
+.hero img.icon {
+  width: 112px; height: 112px; border-radius: 26px;
+  box-shadow: 0 12px 48px rgba(46, 69, 230, 0.25);
+}
+.hero h1 {
+  font-size: clamp(32px, 6vw, 52px); font-weight: 200;
+  letter-spacing: 0.02em; margin: 32px 0 12px;
+}
+.hero h1 b { font-weight: 400; color: var(--solar); }
+.hero p.sub {
+  color: var(--mist); font-size: 18px; max-width: 540px; margin: 0 auto 36px;
+}
+.badge {
+  display: inline-block; border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 22px; text-decoration: none; color: var(--paper);
+  background: var(--panel); transition: border-color 0.2s;
+}
+.badge:hover { border-color: var(--meridian); }
+.badge .small { display: block; font-size: 11px; color: var(--mist); }
+.badge .big { font-size: 18px; font-weight: 400; }
+
+/* Live demo */
+.demo { padding: 48px 0 72px; }
+.demo h2, .features h2, .shots h2 {
+  font-weight: 300; font-size: 26px; text-align: center; margin-bottom: 8px;
+}
+.demo p.hint {
+  text-align: center; color: var(--mist); font-size: 14px; margin-bottom: 36px;
+  font-family: var(--mono);
+}
+.clocks { display: grid; gap: 2px; max-width: 620px; margin: 0 auto 40px; }
+.clock {
+  display: flex; justify-content: space-between; align-items: baseline;
+  background: var(--panel); padding: 18px 24px;
+}
+.clock.local { background: var(--meridian); }
+.clock .city { font-weight: 500; font-size: 17px; }
+.clock .zone { font-family: var(--mono); font-size: 12px; color: var(--mist); margin-left: 10px; }
+.clock.local .zone { color: rgba(242, 245, 250, 0.65); }
+.clock .time {
+  font-weight: 200; font-size: 38px; font-variant-numeric: tabular-nums;
+}
+.clock .ampm { font-family: var(--mono); font-size: 13px; color: var(--mist); margin-left: 6px; }
+.clock.local .ampm { color: rgba(242, 245, 250, 0.65); }
+
+.strip-box { max-width: 620px; margin: 0 auto; padding: 18px 0 6px; touch-action: none; }
+.strip-labels {
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 11px; color: var(--mist);
+  margin-bottom: 8px; padding: 0 1px;
+}
+.strip {
+  position: relative; height: 34px; cursor: ew-resize;
+}
+.strip .gradient {
+  position: absolute; left: 0; right: 0; top: 14px; height: 6px;
+  border-radius: 3px; background: var(--daycycle);
+}
+.cursor {
+  position: absolute; top: 0; width: 1px; height: 34px;
+  background: var(--paper); pointer-events: none;
+}
+.cursor::before {
+  content: ""; position: absolute; top: -7px; left: -5px;
+  border: 5px solid transparent; border-top-color: var(--paper);
+}
+
+/* Features */
+.features { padding: 24px 0 72px; }
+.features .grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 2px; margin-top: 36px;
+}
+.feature { background: var(--panel); padding: 28px; }
+.feature h3 { font-weight: 500; font-size: 16px; margin-bottom: 8px; }
+.feature h3 .dot { color: var(--solar); }
+.feature p { color: var(--mist); font-size: 14.5px; }
+
+/* Screenshots */
+.shots { padding: 24px 0 80px; }
+.shots .row {
+  display: flex; gap: 28px; justify-content: center; margin-top: 40px;
+  flex-wrap: wrap;
+}
+.shots img {
+  width: 240px; max-width: 70vw; border-radius: 24px;
+  border: 1px solid var(--border);
+}
+
+footer {
+  border-top: 1px solid var(--border); padding: 32px 0 48px;
+  color: var(--mist); font-size: 13px; text-align: center;
+}
+footer a { color: var(--mist); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero img.icon { animation: float 7s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+}
+@media (max-width: 560px) {
+  .clock .time { font-size: 28px; }
+  nav a { margin-left: 16px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="wordmark" href="#">synchrona</a>
+    <nav>
+      <a href="#demo">try it</a>
+      <a href="https://github.com/kkai/synchronia">source</a>
+      <a href="privacy.html">privacy</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero wrap">
+  <img class="icon" src="images/icon.png" alt="Synchrona app icon" width="112" height="112">
+  <h1>One slider. <b>Every city.</b></h1>
+  <p class="sub">Synchrona shows the current time in every city you care about,
+  on one dark screen you can read from across the room. Drag the slider and
+  every city moves together.</p>
+  <a class="badge" href="https://apps.apple.com/app/id6749289435">
+    <span class="small">Download on the</span>
+    <span class="big">App Store</span>
+  </a>
+</section>
+
+<section class="demo wrap" id="demo">
+  <h2>The slider is the main idea</h2>
+  <p class="hint">drag the strip — this is live</p>
+  <div class="clocks" id="clocks"></div>
+  <div class="strip-box">
+    <div class="strip-labels">
+      <span>0</span><span>3</span><span>6</span><span>9</span><span>12</span>
+      <span>15</span><span>18</span><span>21</span><span>24</span>
+    </div>
+    <div class="strip" id="strip">
+      <div class="gradient"></div>
+      <div class="cursor" id="cursor"></div>
+    </div>
+  </div>
+</section>
+
+<section class="features wrap">
+  <h2>Built like an instrument</h2>
+  <div class="grid">
+    <div class="feature">
+      <h3><span class="dot">●</span> The day strip</h3>
+      <p>A colored strip under the slider runs from midnight blue through
+      sunrise orange to noon amber and back to night, so you always know
+      which part of the day you are pointing at.</p>
+    </div>
+    <div class="feature">
+      <h3><span class="dot">●</span> Five minute snapping</h3>
+      <p>Let go and the slider settles on the nearest five minutes. Big,
+      light digits with tabular figures stay steady while you scrub.</p>
+    </div>
+    <div class="feature">
+      <h3><span class="dot">●</span> Day markers</h3>
+      <p>When a city is already on tomorrow or still on yesterday, a +1 DAY
+      marker appears next to its time. Sun and moon icons show day and night
+      at a glance.</p>
+    </div>
+    <div class="feature">
+      <h3><span class="dot">●</span> Nothing leaves your device</h3>
+      <p>Your city list is saved on the device and nowhere else. No accounts,
+      no analytics, no network requests.</p>
+    </div>
+  </div>
+</section>
+
+<section class="shots wrap">
+  <h2>Screens</h2>
+  <div class="row">
+    <img src="images/shot-list.png" alt="City list with large times">
+    <img src="images/shot-scrubbed.png" alt="Scrubbed to evening, day strip showing dusk">
+    <img src="images/shot-add.png" alt="Add city search sheet">
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 Kai Kunze · <a href="privacy.html">Privacy</a> ·
+    <a href="https://github.com/kkai/synchronia">GitHub</a> ·
+    Runs on iPhone, iPad, and Mac</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var CITIES = [
+    { name: "You", zone: Intl.DateTimeFormat().resolvedOptions().timeZone, local: true },
+    { name: "New York", zone: "America/New_York" },
+    { name: "Tokyo", zone: "Asia/Tokyo" },
+    { name: "Sydney", zone: "Australia/Sydney" }
+  ];
+  var clocksEl = document.getElementById("clocks");
+  var strip = document.getElementById("strip");
+  var cursor = document.getElementById("cursor");
+  var rows = CITIES.map(function (c) {
+    var row = document.createElement("div");
+    row.className = "clock" + (c.local ? " local" : "");
+    row.innerHTML = '<span><span class="city">' + c.name +
+      '</span><span class="zone"></span></span>' +
+      '<span><span class="time"></span><span class="ampm"></span></span>';
+    clocksEl.appendChild(row);
+    return row;
+  });
+
+  var now = new Date();
+  var offsetHours = now.getHours() + now.getMinutes() / 60;
+
+  function render() {
+    var base = new Date();
+    base.setHours(0, 0, 0, 0);
+    var t = new Date(base.getTime() + Math.round(offsetHours * 12) / 12 * 3600 * 1000);
+    CITIES.forEach(function (c, i) {
+      var parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: c.zone, hour: "numeric", minute: "2-digit", hour12: true
+      }).formatToParts(t);
+      var get = function (k) {
+        var p = parts.find(function (x) { return x.type === k; });
+        return p ? p.value : "";
+      };
+      rows[i].querySelector(".time").textContent = get("hour") + ":" + get("minute");
+      rows[i].querySelector(".ampm").textContent = get("dayPeriod").toUpperCase();
+      var abbr = new Intl.DateTimeFormat("en-US", { timeZone: c.zone, timeZoneName: "short" })
+        .formatToParts(t).find(function (x) { return x.type === "timeZoneName"; });
+      rows[i].querySelector(".zone").textContent = abbr ? abbr.value : "";
+    });
+    cursor.style.left = (offsetHours / 24 * 100) + "%";
+  }
+
+  function setFromEvent(e) {
+    var rect = strip.getBoundingClientRect();
+    var x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+    offsetHours = Math.max(0, Math.min(24, x / rect.width * 24));
+    render();
+  }
+  var dragging = false;
+  strip.addEventListener("pointerdown", function (e) {
+    dragging = true; strip.setPointerCapture(e.pointerId); setFromEvent(e);
+  });
+  strip.addEventListener("pointermove", function (e) { if (dragging) setFromEvent(e); });
+  strip.addEventListener("pointerup", function () { dragging = false; });
+
+  render();
+  setInterval(function () { if (!dragging) render(); }, 30000);
+})();
+</script>
+
+</body>
+</html>
