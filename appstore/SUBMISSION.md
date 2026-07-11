@@ -1,8 +1,27 @@
 # Synchrona App Store submission runbook
 
-State as of 2026-07-11. Metadata, screenshots, and copy are prepared; the
-bundle ID `de.kaikunze.Synchrona` is registered in the developer portal
-(id `DAV8D562M9`, platform UNIVERSAL). One manual step blocks the rest.
+State as of 2026-07-11 afternoon: metadata, screenshots, and the iOS 1.0
+build are UPLOADED. Remaining steps are in section 3 and 5 only.
+
+## App record facts (matter for every future release)
+
+- ASC App ID: 6749289435. The record is a reused one (was bundle ID
+  `de.kaikunze.infina`); I patched its bundle ID to `de.kaikunze.Synchrona`
+  via the API before any build was uploaded.
+- The record has FOUR platform versions, all 1.0: macOS, iOS, tvOS,
+  visionOS. The app cannot ship tvOS (not in SUPPORTED_PLATFORMS) and
+  visionOS lacks a layered icon; consider deleting those versions in ASC.
+- **AppShip gotcha**: its version lookup takes the first version returned,
+  which is the macOS one on this record. The macOS localization received the
+  same description/promo/keywords (harmless, it needs them anyway), but for
+  iOS use the API directly or fix AppShip's platform filter. iOS 1.0
+  version id: `935af7ec-cc37-405d-b8dc-51b7e3a1ec21`, en-US localization:
+  `db99b4a9-ab1b-430e-ba61-45865c0f9f28`.
+- `whatsNew` returns 409 on a first version (the field only exists for
+  updates); send description/promo/keywords only.
+- The iOS localization accepted APP_IPHONE_67, 65, and iPad set creation;
+  per the December gotcha (67 never displays) the 67 set was deleted and
+  6.5" + iPad were uploaded. All assets reached state COMPLETE.
 
 ## 1. Create the app record (manual, one time)
 
