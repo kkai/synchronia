@@ -18,13 +18,14 @@ struct CityTimeZone: Identifiable, Codable {
         return date
     }
     
-    func timeString(for date: Date) -> String {
+    func timeString(for date: Date, format: String = "h:mm") -> String {
         let formatter = DateFormatter()
         formatter.timeZone = timeZone
-        formatter.dateFormat = "h:mm"
+        formatter.dateFormat = format
         return formatter.string(from: date)
     }
-    
+
+    /// Only meaningful on a 12-hour clock; the caller decides whether to show it.
     func amPmString(for date: Date) -> String {
         let formatter = DateFormatter()
         formatter.timeZone = timeZone
@@ -58,6 +59,20 @@ class TimeZoneStore: ObservableObject {
     @Published var cities: [CityTimeZone] = []
     @Published var selectedTime = Date()
     @Published var timeOffset: TimeInterval = 0
+
+    /// Whether the add-city sheet is up.
+    ///
+    /// This lives on the store rather than in a view because on macOS the File
+    /// menu has to be able to open it, and a menu command cannot reach a
+    /// `@State` inside `ContentView`.
+    @Published var isPresentingCitySearch = false
+
+    /// The row the user has selected, for Remove City. `nil` on iOS, where
+    /// removal is a context menu on a specific row instead.
+    @Published var selectedCityID: CityTimeZone.ID?
+
+    /// The hour the app opened at, so "Jump to Now" has somewhere to go back to.
+    private(set) var openedAtHour: TimeInterval = 0
     
     private let userDefaults = UserDefaults.standard
     private let citiesKey = "SavedCities"
@@ -84,6 +99,32 @@ class TimeZoneStore: ObservableObject {
         // Initialize to current hour (0-23)
         let currentHour = Calendar.current.component(.hour, from: Date())
         timeOffset = TimeInterval(currentHour) * 3600
+        openedAtHour = timeOffset
+    }
+
+    /// Return the scrubber to the present.
+    func jumpToNow() {
+        selectedTime = Date()
+        let hour = Calendar.current.component(.hour, from: selectedTime)
+        let minute = Calendar.current.component(.minute, from: selectedTime)
+        timeOffset = TimeInterval(hour) * 3600 + TimeInterval(minute) * 60
+    }
+
+    /// Removes the selected city, if it is one that may be removed. The local
+    /// city is not removable — it is the reference every other row is read
+    /// against.
+    func removeSelectedCity() {
+        guard let id = selectedCityID,
+              let city = cities.first(where: { $0.id == id }),
+              !city.isLocal else { return }
+        removeCity(city)
+        selectedCityID = nil
+    }
+
+    var canRemoveSelection: Bool {
+        guard let id = selectedCityID,
+              let city = cities.first(where: { $0.id == id }) else { return false }
+        return !city.isLocal
     }
     
     var projectedTime: Date {

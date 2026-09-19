@@ -16,7 +16,7 @@ struct CitySearchView: View {
     }
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             VStack(spacing: 0) {
                 SearchBar(text: $searchText)
                     .padding()
@@ -28,7 +28,7 @@ struct CitySearchView: View {
                     .listRowBackground(Theme.panel)
                     .listRowSeparatorTint(Theme.mist.opacity(0.2))
                 }
-                .listStyle(PlainListStyle())
+                .listStyle(.plain)
                 .scrollContentBackground(.hidden)
             }
             .background(Theme.abyss)
@@ -42,6 +42,11 @@ struct CitySearchView: View {
                 }
             }
         }
+        #if os(macOS)
+        // A sheet with no size sizes to its content's ideal height, and a List's
+        // ideal height is small — the picker came up as a letterbox.
+        .frame(minWidth: 460, idealWidth: 520, minHeight: 420, idealHeight: 560)
+        #endif
     }
 
     private func addCity(_ worldCity: WorldCity) {
@@ -58,23 +63,57 @@ struct CitySearchView: View {
 struct SearchBar: View {
     @Binding var text: String
 
+    #if os(macOS)
+    @FocusState private var isFocused: Bool
+    #endif
+
     var body: some View {
         HStack {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(Theme.mist)
 
-            TextField("Search cities...", text: $text)
+            field
                 .font(Theme.book(16))
                 .foregroundColor(Theme.paper)
                 .padding(.vertical, 8)
                 .padding(.horizontal, 12)
                 .background(Theme.panel)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(focusRing, lineWidth: 2)
+                }
         }
     }
+
+    #if os(macOS)
+    /// Unstyled, because the stock macOS field draws its own bezel on top of
+    /// the panel background this view already provides, and rings it in
+    /// `keyboardFocusIndicatorColor` — the *system* accent, which SwiftUI's
+    /// `.tint` does not reach. On a Mac whose accent is orange that made the
+    /// search field the one warm thing in an otherwise blue sheet.
+    private var field: some View {
+        TextField("Search cities...", text: $text)
+            .textFieldStyle(.plain)
+            .focused($isFocused)
+    }
+
+    private var focusRing: Color { isFocused ? Theme.meridian : .clear }
+    #else
+    private var field: some View {
+        TextField("Search cities...", text: $text)
+    }
+
+    private var focusRing: Color { .clear }
+    #endif
 }
 
 struct CityRow: View {
+    #if os(macOS)
+    @State private var isHovered = false
+    #endif
+    @AppStorage(Preference.clockStyle) private var clockStyle: ClockStyle = .system
+
     let city: WorldCity
     let onTap: () -> Void
 
@@ -105,8 +144,19 @@ struct CityRow: View {
                 }
             }
             .padding(.vertical, 8)
+            .contentShape(Rectangle())
+            #if os(macOS)
+            .background(isHovered ? Theme.paper.opacity(0.06) : .clear)
+            #endif
         }
-        .buttonStyle(PlainButtonStyle())
+        // `.plain` keeps the row's custom layout, but on macOS it also removes
+        // every affordance: no hover, no pressed state, no focus ring, no
+        // keyboard activation. The hover fill above puts back the one that
+        // matters for discovering that a row is clickable at all.
+        .buttonStyle(.plain)
+        #if os(macOS)
+        .onHover { isHovered = $0 }
+        #endif
     }
 
     private func currentTime(for city: WorldCity) -> String {
@@ -116,7 +166,9 @@ struct CityRow: View {
 
         let formatter = DateFormatter()
         formatter.timeZone = timeZone
-        formatter.dateFormat = "h:mm a"
+        formatter.dateFormat = clockStyle.showsMeridiem()
+            ? clockStyle.timeFormat() + " a"
+            : clockStyle.timeFormat()
         return formatter.string(from: Date())
     }
 

@@ -9,14 +9,107 @@ import SwiftUI
 
 @main
 struct SynchronaApp: App {
+
+    /// Owned here, not in `ContentView`.
+    ///
+    /// A store created per view meant each window built its own, each writing
+    /// the same `UserDefaults` key with no observation between them — so two
+    /// windows silently clobbered each other's cities. The macOS scene below is
+    /// now single-window, which removes the second window entirely, but the
+    /// store still belongs to the app: the Settings scene reads it too, and a
+    /// window that can be closed and reopened must not take the data with it.
+    @StateObject private var store = TimeZoneStore()
+
     init() {
         FontLoader.registerAll()
     }
 
     var body: some Scene {
-        WindowGroup {
-            ContentView()
+        #if os(macOS)
+        // `Window`, not `WindowGroup`: this is one list of cities, and a second
+        // window of it would only be a second view of the same rows. It also
+        // settles two things `WindowGroup` got wrong here. `WindowGroup` hands
+        // out File ▸ New Window, whose ⌘N this app wants for Add City — and
+        // taking that shortcut away from a `WindowGroup` leaves no command that
+        // can open a window at all, so ⌘W strands the app with no UI until you
+        // quit it. A single `Window` puts its title in the Window menu, which
+        // brings a closed window back.
+        Window("Synchrona", id: WindowID.main) {
+            root
+        }
+        // Wide enough for a city name and a time to sit either side of real
+        // space, tall enough for a few rows plus the scrubber. The minimum
+        // matters more than it looks: `TimeSlider` centres its content by
+        // subtracting half an hour-width from the centre, which goes negative
+        // below a 60pt-wide window.
+        .defaultSize(width: 720, height: 520)
+        .windowResizability(.contentMinSize)
+        .commands { SynchronaCommands(store: store) }
+
+        Settings {
+            SettingsView()
+                .environmentObject(store)
                 .tint(Theme.meridian)
+        }
+        #else
+        WindowGroup {
+            root
+        }
+        #endif
+    }
+
+    /// The window's content, shared by both branches above. The branches exist
+    /// because scene modifiers cannot be applied conditionally mid-chain.
+    private var root: some View {
+        ContentView()
+            .environmentObject(store)
+            .tint(Theme.meridian)
+    }
+}
+
+#if os(macOS)
+/// Scene identifiers, spelled once.
+enum WindowID {
+    static let main = "main"
+}
+
+/// The menu bar.
+///
+/// Without this the app gets only the auto-generated File/Edit/View/Window/Help,
+/// so every action it can perform is reachable only by pointing at something.
+/// The App Store description still tells people to "long press to remove",
+/// which is not a gesture a Mac has.
+struct SynchronaCommands: Commands {
+    @ObservedObject var store: TimeZoneStore
+
+    /// Adding a city has to be able to bring the window back: with the window
+    /// closed the sheet has nothing to attach to, so ⌘N would otherwise do
+    /// nothing at all.
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        // Replaces "New Window" as the primary ⌘N. Adding a city is what a new
+        // window would be for, and a second window of the same list is not.
+        CommandGroup(replacing: .newItem) {
+            Button("Add City…") {
+                openWindow(id: WindowID.main)
+                store.isPresentingCitySearch = true
+            }
+            .keyboardShortcut("n", modifiers: .command)
+        }
+
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            Button("Remove City") { store.removeSelectedCity() }
+                .keyboardShortcut(.delete, modifiers: [])
+                .disabled(!store.canRemoveSelection)
+        }
+
+        CommandGroup(before: .toolbar) {
+            Button("Jump to Now") { store.jumpToNow() }
+                .keyboardShortcut("0", modifiers: .command)
+            Divider()
         }
     }
 }
+#endif

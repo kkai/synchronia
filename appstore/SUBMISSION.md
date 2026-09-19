@@ -125,3 +125,82 @@ none beyond HTTPS/none at all -> exempt), then "Add for Review".
 - The description avoids any Vision Pro claim for that reason.
 - macOS listing needs its own screenshots (2880x1800 or similar) when the
   Mac build ships.
+
+---
+
+# macOS 1.0 — prepared 2026-08-13
+
+Version `d9c0fcdd-a597-4299-9453-529cab5f8d08` on record `6749289435`, state
+`PREPARE_FOR_SUBMISSION`. Everything below is done; only the browser-only items
+in "Left for Kai" remain before Submit.
+
+## What shipped in the app
+
+- **Light mode.** The palette moved from hardcoded `Color(hex:)` constants into
+  asset-catalog colorsets with Any/Dark appearances; `Theme` stays as the layer
+  that names the roles. `dayCycle` is deliberately identical in both appearances
+  because it depicts the sky, not the interface.
+- **A scrubber that works with a mouse.** A horizontal `ScrollView` cannot be
+  dragged with a pointer on macOS, so the app's headline interaction was inert
+  for anyone not on a trackpad. macOS now fits the whole day, 0–24, across the
+  window width and moves a cursor along it. Arrow keys step an hour, Shift five
+  minutes.
+- **Single-window scene.** `Window`, not `WindowGroup`. Two windows shared one
+  `UserDefaults` key with no observation between them and silently clobbered
+  each other. `WindowGroup` also hands out File ▸ New Window, whose ⌘N this app
+  wants for Add City — and taking that shortcut away from a `WindowGroup` left
+  no command able to open a window at all, so ⌘W stranded the app with no UI.
+- **Menus** (Add City ⌘N, Remove City ⌫, Jump to Now ⌘0) and a **Settings**
+  scene at ⌘,.
+- **Clock format follows the system.** The app hardcoded `"h:mm"`, forcing a
+  12-hour clock regardless of the user's 24-Hour Time setting. `ClockStyle`
+  resolves the locale's preferred hour field via the `j` template, with explicit
+  12/24 overrides in Settings.
+- `LSApplicationCategoryType = public.app-category.utilities`.
+
+## Store state
+
+| | |
+|---|---|
+| Build | `588430f1-0a16-413d-9c45-31cdb0d5b5af`, 1.0 (2), VALID, attached |
+| Screenshots | one `APP_DESKTOP` set, 5 images, 2880×1800, all COMPLETE |
+| Description | Mac-specific; the localization had been holding the iOS text |
+| Copyright | 2026 Kai Kunze |
+| Review detail | `a2098df6-9812-499e-a43d-40b08fa676e6` |
+| Support / marketing URL | `https://kaikunze.de/synchronia/` (lowercase; the capitalised path 404s) |
+
+## Reproducing the build
+
+```
+xcodebuild archive -project Synchrona.xcodeproj -scheme Synchrona \
+  -configuration Release -destination 'generic/platform=macOS' \
+  -archivePath build/Synchrona-mac-1.0.xcarchive -allowProvisioningUpdates \
+  -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8 \
+  -authenticationKeyID <KEY_ID> -authenticationKeyIssuerID <ISSUER>
+```
+
+Export with `destination: export` to inspect locally first, then
+`xcrun altool --validate-app -f build/export-mac/Synchrona.pkg -t macos` and
+`--upload-app`. A macOS App Store export produces a **.pkg**, not an .ipa.
+Cloud signing mints both the Apple Distribution and Mac Installer Distribution
+certificates, which is what makes this work with no local Developer ID cert.
+
+Screenshots: `python3 tools/capture_mac_screenshots.py <app-bundle> <out-dir>`.
+It switches system appearance via `osascript` (the per-app `AppleInterfaceStyle`
+default does not move a SwiftUI app) and composites each window capture onto a
+2880×1800 canvas painted in `Theme.abyss`, because desktop screenshots must be
+exactly that size with no alpha and window corners are transparent.
+
+## Known cosmetic detail
+
+The Mac Info.plist still carries `UIStatusBarStyle`, `UISupportedInterfaceOrientations~iphone`
+and `~ipad` as **empty** values. The build settings are correctly qualified with
+`[sdk=iphone*]`, so no iOS values leak; Xcode emits the key names anyway. Inert
+on macOS and `altool --validate-app` passes with no errors.
+
+## Left for Kai
+
+- **App Privacy** — no public API, browser only.
+- **Subtitle** — `appInfoLocalizations.subtitle` is null and is app-level, so it
+  is shared across all platforms on this record.
+- **Export compliance** and **Submit**.
