@@ -299,4 +299,39 @@ struct WorldCity {
         WorldCity(name: "Toronto", timeZoneIdentifier: "America/Toronto", country: "Canada"),
         WorldCity(name: "Vancouver", timeZoneIdentifier: "America/Vancouver", country: "Canada")
     ]
+
+    /// Every zone Foundation knows, as a searchable city: the last part of the
+    /// identifier is the city ("America/Argentina/Buenos_Aires" → "Buenos
+    /// Aires") and the zone's own name stands where a country would.
+    ///
+    /// 1.0 could only add the twenty cities above. This is not a gazetteer —
+    /// a zone is named for one city, so "Hamburg" still means typing Berlin —
+    /// but it reaches every zone there is.
+    static let allZones: [WorldCity] = {
+        let curated = Set(popularCities.map(\.timeZoneIdentifier))
+        return TimeZone.knownTimeZoneIdentifiers
+            .filter { $0.contains("/") && !$0.hasPrefix("Etc/") && !curated.contains($0) }
+            .compactMap { identifier in
+                guard let zone = TimeZone(identifier: identifier),
+                      let last = identifier.split(separator: "/").last else { return nil }
+                return WorldCity(
+                    name: last.replacingOccurrences(of: "_", with: " "),
+                    timeZoneIdentifier: identifier,
+                    country: zone.localizedName(for: .generic, locale: .current) ?? identifier
+                )
+            }
+            .sorted { $0.name < $1.name }
+    }()
+
+    /// The curated cities when nothing is typed; otherwise every match,
+    /// curated ones first.
+    static func search(_ text: String) -> [WorldCity] {
+        let query = text.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return popularCities }
+        let matches: (WorldCity) -> Bool = {
+            $0.name.localizedCaseInsensitiveContains(query)
+                || $0.country.localizedCaseInsensitiveContains(query)
+        }
+        return popularCities.filter(matches) + allZones.filter(matches)
+    }
 }

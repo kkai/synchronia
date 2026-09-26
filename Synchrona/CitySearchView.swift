@@ -6,13 +6,7 @@ struct CitySearchView: View {
     @State private var searchText = ""
 
     var filteredCities: [WorldCity] {
-        if searchText.isEmpty {
-            return WorldCity.popularCities
-        }
-        return WorldCity.popularCities.filter { city in
-            city.name.localizedCaseInsensitiveContains(searchText) ||
-            city.country.localizedCaseInsensitiveContains(searchText)
-        }
+        WorldCity.search(searchText)
     }
 
     var body: some View {
