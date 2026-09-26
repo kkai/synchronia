@@ -1,11 +1,27 @@
 import Foundation
+import Observation
 
-struct CityTimeZone: Identifiable, Codable {
-    let id = UUID()
+struct CityTimeZone: Identifiable, Codable, Equatable {
     let cityName: String
     let timeZoneIdentifier: String
     let isLocal: Bool
-    
+
+    /// Derived from what the row *is*, so it survives a save and reload.
+    ///
+    /// It used to be `let id = UUID()`, which Codable never decodes: every
+    /// launch minted fresh ids for the same cities, so SwiftUI saw a new list
+    /// each time and anything keyed on the id (the Mac's selected row) could
+    /// not outlive a relaunch. `addCity` refuses duplicates, which keeps this
+    /// unique.
+    var id: String {
+        isLocal ? "local" : "\(timeZoneIdentifier)|\(cityName)"
+    }
+
+    /// Stored keys. Data saved by 1.0 also carries an `id` key; it is ignored.
+    private enum CodingKeys: String, CodingKey {
+        case cityName, timeZoneIdentifier, isLocal
+    }
+
     var timeZone: TimeZone {
         TimeZone(identifier: timeZoneIdentifier) ?? TimeZone.current
     }
@@ -39,53 +55,71 @@ struct CityTimeZone: Identifiable, Codable {
         let hour = calendar.component(.hour, from: date)
         return hour >= 6 && hour < 20
     }
-    
-    func dayOffset(from referenceDate: Date, for date: Date) -> Int {
-        let calendar = Calendar.current
-        
-        // Get the day in the local timezone (reference)
-        let localComponents = calendar.dateComponents([.day], from: referenceDate)
-        let refDay = localComponents.day ?? 0
-        
-        // Get the day in this city's timezone
-        let targetComponents = calendar.dateComponents(in: timeZone, from: date)
-        let targetDay = targetComponents.day ?? 0
-        
-        return targetDay - refDay
+
+    /// How many calendar days this city's date at `date` sits from the
+    /// reference zone's date at `referenceDate`: the "+1 DAY" badge.
+    ///
+    /// 1.0 subtracted day-of-month numbers, so Jul 31 against Aug 1 read as
+    /// -30 DAY. This compares whole dates instead.
+    func dayOffset(from referenceDate: Date, for date: Date,
+                   referenceTimeZone: TimeZone = .current) -> Int {
+        Self.calendarDay(of: date, in: timeZone)
+            - Self.calendarDay(of: referenceDate, in: referenceTimeZone)
+    }
+
+    /// A day number for the date `instant` falls on in `zone`, comparable
+    /// across zones: the same calendar date gives the same number anywhere.
+    private static func calendarDay(of instant: Date, in zone: TimeZone) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let parts = calendar.dateComponents([.year, .month, .day], from: instant)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let midnightUTC = calendar.date(from: parts) ?? instant
+        return Int((midnightUTC.timeIntervalSince1970 / 86_400).rounded(.down))
     }
 }
 
-class TimeZoneStore: ObservableObject {
-    @Published var cities: [CityTimeZone] = []
-    @Published var selectedTime = Date()
-    @Published var timeOffset: TimeInterval = 0
+@Observable
+final class TimeZoneStore {
+    var cities: [CityTimeZone] = []
+    var selectedTime = Date()
+    var timeOffset: TimeInterval = 0
 
     /// Whether the add-city sheet is up.
     ///
     /// This lives on the store rather than in a view because on macOS the File
     /// menu has to be able to open it, and a menu command cannot reach a
     /// `@State` inside `ContentView`.
-    @Published var isPresentingCitySearch = false
+    var isPresentingCitySearch = false
 
     /// The row the user has selected, for Remove City. `nil` on iOS, where
-    /// removal is a context menu on a specific row instead.
-    @Published var selectedCityID: CityTimeZone.ID?
+    /// removal is a swipe or a context menu on a specific row instead.
+    var selectedCityID: CityTimeZone.ID?
+
+    /// Whether the settings sheet is up (iOS; the Mac has a Settings scene).
+    var isPresentingSettings = false
 
     /// The hour the app opened at, so "Jump to Now" has somewhere to go back to.
     private(set) var openedAtHour: TimeInterval = 0
-    
-    private let userDefaults = UserDefaults.standard
-    private let citiesKey = "SavedCities"
-    
-    init() {
+
+    @ObservationIgnored private let userDefaults: UserDefaults
+    @ObservationIgnored private let citiesKey = "SavedCities"
+    @ObservationIgnored private let currentTimeZone: () -> TimeZone
+    @ObservationIgnored private var timeZoneObserver: NSObjectProtocol?
+
+    init(userDefaults: UserDefaults = .standard,
+         arguments: [String] = ProcessInfo.processInfo.arguments,
+         currentTimeZone: @escaping () -> TimeZone = { .current }) {
+        self.userDefaults = userDefaults
+        self.currentTimeZone = currentTimeZone
         // UI tests pass -uitest-reset for a deterministic starting state
-        if ProcessInfo.processInfo.arguments.contains("-uitest-reset") {
+        if arguments.contains("-uitest-reset") {
             userDefaults.removeObject(forKey: citiesKey)
         }
         loadCities()
-        addLocalCityIfNeeded()
+        refreshLocalCity(to: currentTimeZone())
         // App Store screenshot runs pass -uitest-demo for a populated city list
-        if ProcessInfo.processInfo.arguments.contains("-uitest-demo") {
+        if arguments.contains("-uitest-demo") {
             cities.removeAll { !$0.isLocal }
             for demo in [("New York", "America/New_York"),
                          ("Tokyo", "Asia/Tokyo"),
@@ -100,6 +134,18 @@ class TimeZoneStore: ObservableObject {
         let currentHour = Calendar.current.component(.hour, from: Date())
         timeOffset = TimeInterval(currentHour) * 3600
         openedAtHour = timeOffset
+
+        // Landing somewhere new while the app is open moves the local row too.
+        timeZoneObserver = NotificationCenter.default.addObserver(
+            forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            guard let self else { return }
+            self.refreshLocalCity(to: self.currentTimeZone())
+        }
+    }
+
+    deinit {
+        if let timeZoneObserver { NotificationCenter.default.removeObserver(timeZoneObserver) }
     }
 
     /// Return the scrubber to the present.
@@ -128,15 +174,35 @@ class TimeZoneStore: ObservableObject {
     }
     
     var projectedTime: Date {
-        // Calculate the projected time based on the slider position (0-24 hours)
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: selectedTime)
-        let hoursFromSlider = timeOffset / 3600
-        
-        return today.addingTimeInterval(hoursFromSlider * 3600)
+        Self.projectedTime(on: selectedTime, offset: timeOffset)
     }
-    
+
+    /// The instant the scrubber points at: the wall-clock time `offset` into
+    /// the local day containing `day`.
+    ///
+    /// The strip is labelled in wall-clock hours, so this builds the time from
+    /// hour and minute rather than adding seconds to midnight. On the day the
+    /// clocks change, 1.0's `startOfDay + offset` ran an hour off from the
+    /// labels for the rest of the day.
+    static func projectedTime(on day: Date, offset: TimeInterval,
+                              calendar: Calendar = .current) -> Date {
+        let startOfDay = calendar.startOfDay(for: day)
+        let totalMinutes = Int((offset / 60).rounded())
+        if totalMinutes >= 24 * 60 {
+            return calendar.date(byAdding: .day, value: 1, to: startOfDay) ?? startOfDay
+        }
+        let hour = max(totalMinutes, 0) / 60
+        let minute = max(totalMinutes, 0) % 60
+        // `.nextTime` resolves a time the spring-forward gap skips (02:30) to
+        // the first valid instant after it, rather than failing.
+        return calendar.date(bySettingHour: hour, minute: minute, second: 0,
+                             of: startOfDay, matchingPolicy: .nextTime)
+            ?? startOfDay.addingTimeInterval(offset)
+    }
+
+    /// Adds `city` unless the same city is already in the list.
     func addCity(_ city: CityTimeZone) {
+        guard !cities.contains(where: { $0.id == city.id }) else { return }
         cities.append(city)
         saveCities()
     }
@@ -145,20 +211,51 @@ class TimeZoneStore: ObservableObject {
         cities.removeAll { $0.id == city.id }
         saveCities()
     }
-    
-    private func addLocalCityIfNeeded() {
-        if cities.isEmpty {
-            let localTimeZone = TimeZone.current
-            let cityName = localTimeZone.localizedName(for: .generic, locale: .current) ?? "Local"
-            let localCity = CityTimeZone(
-                cityName: cityName,
-                timeZoneIdentifier: localTimeZone.identifier,
-                isLocal: true
-            )
-            addCity(localCity)
-        }
+
+    /// Removes the rows at `offsets`, skipping the local city.
+    func removeCities(at offsets: IndexSet) {
+        let doomed = offsets.map { cities[$0] }.filter { !$0.isLocal }.map(\.id)
+        cities.removeAll { doomed.contains($0.id) }
+        saveCities()
+    }
+
+    /// Reorders the list and remembers the new order.
+    func moveCities(from source: IndexSet, to destination: Int) {
+        // `List.onMove` semantics: `destination` indexes the list before the
+        // move. Spelled out because `move(fromOffsets:toOffset:)` is SwiftUI's
+        // and the model stays Foundation-only.
+        let moving = source.map { cities[$0] }
+        let insertAt = destination - source.count(in: 0..<destination)
+        for index in source.sorted(by: >) { cities.remove(at: index) }
+        cities.insert(contentsOf: moving, at: min(max(insertAt, 0), cities.count))
+        saveCities()
     }
     
+    /// Points the local row at `zone`, adding it if there is none.
+    ///
+    /// 1.0 saved the local city once, on first launch, and never looked again:
+    /// open the app in Tokyo, fly to Berlin, and the blue "here" row still said
+    /// Japan Standard Time while the scrubber and the DAY badges quietly used
+    /// Berlin. The row keeps its place in the list; its saved name is kept only
+    /// while the zone is unchanged.
+    func refreshLocalCity(to zone: TimeZone) {
+        if let index = cities.firstIndex(where: \.isLocal) {
+            guard cities[index].timeZoneIdentifier != zone.identifier else { return }
+            cities[index] = Self.localCity(in: zone)
+        } else {
+            cities.insert(Self.localCity(in: zone), at: 0)
+        }
+        saveCities()
+    }
+
+    private static func localCity(in zone: TimeZone) -> CityTimeZone {
+        CityTimeZone(
+            cityName: zone.localizedName(for: .generic, locale: .current) ?? "Local",
+            timeZoneIdentifier: zone.identifier,
+            isLocal: true
+        )
+    }
+
     private func saveCities() {
         if let encoded = try? JSONEncoder().encode(cities) {
             userDefaults.set(encoded, forKey: citiesKey)
@@ -168,7 +265,9 @@ class TimeZoneStore: ObservableObject {
     private func loadCities() {
         if let data = userDefaults.data(forKey: citiesKey),
            let decoded = try? JSONDecoder().decode([CityTimeZone].self, from: data) {
-            cities = decoded
+            // Drop duplicates 1.0 allowed in, keeping the first of each.
+            var seen = Set<CityTimeZone.ID>()
+            cities = decoded.filter { seen.insert($0.id).inserted }
         }
     }
 }

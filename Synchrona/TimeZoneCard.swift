@@ -61,6 +61,7 @@ struct TimeZoneCard: View {
                                 .font(Theme.mono(15))
                                 .foregroundColor(secondaryText)
                                 .offset(y: -8)
+                                .accessibilityIdentifier("cardMeridiem-\(city.cityName)")
                         }
 
                         let dayOffset = city.dayOffset(from: referenceTime, for: time)
