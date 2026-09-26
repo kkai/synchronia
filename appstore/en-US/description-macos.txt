@@ -1,0 +1,17 @@
+Synchrona shows the current time in every city you care about, in one window you can read from across the room.
+
+The strip along the bottom is the main idea. It lays out the whole day, midnight to midnight, across the width of the window. Drag it and every city shifts together, so you can see what 4 PM your time looks like in Tokyo, London, and Sydney before you send the invite. A colored band runs from midnight blue through sunrise orange to noon amber and back to night, so you always know which part of the day you are pointing at. Let go and it settles on the nearest five minutes.
+
+You can also leave the mouse alone. The strip takes keyboard focus, and the arrow keys move an hour at a time, or five minutes with Shift held. Command-0 jumps back to now.
+
+Each city row shows the time in large, light digits, the zone abbreviation, and a sun or moon for day and night. When a city is already on tomorrow or still on yesterday, a +1 DAY or -1 DAY marker appears next to the time. Your own zone stays pinned in blue at the top of the list.
+
+Times follow your Mac. If your region uses a 24-hour clock, so does Synchrona, and you can override that either way in Settings.
+
+Synchrona follows your appearance too. In light mode the window is a pale, cool white; in dark mode it goes to near-black. The day band is the one thing that does not change, because it shows the sky rather than the interface.
+
+Add cities with Command-N from a built-in list of 20. Remove one by selecting it and pressing Delete, or by right-clicking the row. The window resizes down to a narrow strip you can park beside your work, and the day band redraws to fit whatever width you give it.
+
+Your list is saved on this Mac and nowhere else. Synchrona has no accounts and makes no network requests.
+
+One purchase covers Mac, iPhone, and iPad.
