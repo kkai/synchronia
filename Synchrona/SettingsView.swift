@@ -44,17 +44,40 @@ enum ClockStyle: String, CaseIterable, Identifiable {
     }
 }
 
-#if os(macOS)
-/// The Settings scene, at ⌘,.
+/// Settings: the Settings scene at ⌘, on the Mac, a sheet off the header's
+/// gear on iPhone and iPad.
 ///
-/// A Mac app is expected to have one, and `ROADMAP.md` 1.1 wants a settings
-/// surface anyway — but it sketches a phone-shaped screen pushed onto a
-/// navigation stack. On macOS that is the wrong shape: settings belong in their
-/// own window off the app menu, not inside the document window.
+/// On macOS settings belong in their own window off the app menu, not inside
+/// the document window; on iOS a sheet is the native shape. The form is the
+/// same in both.
 struct SettingsView: View {
     @AppStorage(Preference.clockStyle) private var clockStyle: ClockStyle = .system
+    #if !os(macOS)
+    @Environment(\.dismiss) private var dismiss
+    #endif
 
     var body: some View {
+        #if os(macOS)
+        form
+            .formStyle(.grouped)
+            .frame(width: 380)
+            .fixedSize()
+        #else
+        NavigationStack {
+            form
+                .navigationTitle("Settings")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+        }
+        .presentationDetents([.medium])
+        #endif
+    }
+
+    private var form: some View {
         Form {
             Picker("Clock", selection: $clockStyle) {
                 ForEach(ClockStyle.allCases) { style in
@@ -62,17 +85,21 @@ struct SettingsView: View {
                 }
             }
             .pickerStyle(.inline)
-            Text("Following the system uses whatever your Mac uses: \(ClockStyle.system.timeFormat().contains("H") ? "18:30" : "6:30 PM") here.")
+            Text("Following the system uses whatever your \(deviceName) uses: \(ClockStyle.system.timeFormat().contains("H") ? "18:30" : "6:30 PM") here.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        .formStyle(.grouped)
-        .frame(width: 380)
-        .fixedSize()
+    }
+
+    private var deviceName: String {
+        #if os(macOS)
+        "Mac"
+        #else
+        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        #endif
     }
 }
 
 #Preview {
     SettingsView()
 }
-#endif

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct CitySearchView: View {
-    @ObservedObject var store: TimeZoneStore
+    let store: TimeZoneStore
     @Environment(\.dismiss) private var dismiss
     @State private var searchText = ""
 

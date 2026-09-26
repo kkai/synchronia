@@ -100,6 +100,96 @@ final class SynchronaUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(tokyoTime, timeout: 5), "Tokyo card should be removed")
     }
 
+    @MainActor
+    func testSwipeDeletesACityButNeverTheLocalOne() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-reset"]
+        app.launch()
+
+        app.buttons["plus"].tap()
+        let tokyoRow = app.staticTexts["Tokyo"]
+        XCTAssertTrue(tokyoRow.waitForExistence(timeout: 5))
+        tokyoRow.tap()
+
+        let tokyoTime = app.staticTexts["cardTime-Tokyo"]
+        XCTAssertTrue(tokyoTime.waitForExistence(timeout: 5))
+
+        tokyoTime.swipeLeft()
+        let delete = app.buttons["Delete"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5), "Swiping a city should offer Delete")
+        delete.tap()
+        XCTAssertTrue(waitForDisappearance(tokyoTime, timeout: 5), "Tokyo card should be removed")
+
+        // The local city is the reference row: swiping it offers nothing.
+        let localTime = app.staticTexts.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'cardTime-'")
+        ).firstMatch
+        XCTAssertTrue(localTime.waitForExistence(timeout: 5))
+        localTime.swipeLeft()
+        XCTAssertFalse(app.buttons["Delete"].waitForExistence(timeout: 2),
+                       "The local city must not be deletable")
+    }
+
+    @MainActor
+    func testSettingsSwitchesTheClockFormat() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-reset"]
+        app.launch()
+
+        let meridiem = app.staticTexts.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'cardMeridiem-'")
+        ).firstMatch
+
+        chooseClock("24-hour", in: app)
+        XCTAssertTrue(waitForDisappearance(meridiem, timeout: 5), "24-hour cards carry no AM/PM")
+        let time = firstCardTimeLabel(app)
+        XCTAssertEqual(time.split(separator: ":").first?.count, 2, "24-hour times are zero-padded, got \(time)")
+
+        chooseClock("12-hour", in: app)
+        XCTAssertTrue(meridiem.waitForExistence(timeout: 5), "12-hour cards carry AM/PM")
+
+        // Leave the preference as other tests expect it.
+        chooseClock("Follow system", in: app)
+    }
+
+    @MainActor
+    func testHoldAndDragReordersAndTheOrderSurvivesRelaunch() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-demo"]
+        app.launch()
+
+        let tokyo = app.staticTexts["cardTime-Tokyo"]
+        let newYork = app.staticTexts["cardTime-New York"]
+        XCTAssertTrue(tokyo.waitForExistence(timeout: 5))
+        XCTAssertLessThan(newYork.frame.minY, tokyo.frame.minY, "Demo order puts New York above Tokyo")
+
+        // Hold Tokyo to lift it, then drag it above New York.
+        tokyo.press(forDuration: 1.0, thenDragTo: newYork, withVelocity: .slow,
+                    thenHoldForDuration: 0.5)
+        sleep(1)
+        // A hold that ends without movement opens the context menu; dismiss it
+        // if the drag was read that way so the assertion below reports clearly.
+        if app.buttons["Remove"].exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        }
+        XCTAssertLessThan(tokyo.frame.minY, newYork.frame.minY, "Tokyo should now sit above New York")
+
+        // Relaunch without -uitest-demo, which would rebuild the demo order.
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(tokyo.waitForExistence(timeout: 5))
+        XCTAssertLessThan(tokyo.frame.minY, newYork.frame.minY, "The new order must survive a relaunch")
+    }
+
+    private func chooseClock(_ title: String, in app: XCUIApplication) {
+        app.buttons["Settings"].tap()
+        let option = app.buttons[title]
+        XCTAssertTrue(option.waitForExistence(timeout: 5), "Settings should list \(title)")
+        option.tap()
+        app.buttons["Done"].tap()
+    }
+
     private func waitForDisappearance(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
         let predicate = NSPredicate(format: "exists == false")
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)

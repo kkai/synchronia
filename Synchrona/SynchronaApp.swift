@@ -18,7 +18,7 @@ struct SynchronaApp: App {
     /// now single-window, which removes the second window entirely, but the
     /// store still belongs to the app: the Settings scene reads it too, and a
     /// window that can be closed and reopened must not take the data with it.
-    @StateObject private var store = TimeZoneStore()
+    @State private var store = TimeZoneStore()
 
     init() {
         FontLoader.registerAll()
@@ -48,7 +48,7 @@ struct SynchronaApp: App {
 
         Settings {
             SettingsView()
-                .environmentObject(store)
+                .environment(store)
                 .tint(Theme.meridian)
         }
         #else
@@ -62,7 +62,7 @@ struct SynchronaApp: App {
     /// because scene modifiers cannot be applied conditionally mid-chain.
     private var root: some View {
         ContentView()
-            .environmentObject(store)
+            .environment(store)
             .tint(Theme.meridian)
     }
 }
@@ -80,7 +80,7 @@ enum WindowID {
 /// The App Store description still tells people to "long press to remove",
 /// which is not a gesture a Mac has.
 struct SynchronaCommands: Commands {
-    @ObservedObject var store: TimeZoneStore
+    var store: TimeZoneStore
 
     /// Adding a city has to be able to bring the window back: with the window
     /// closed the sheet has nothing to attach to, so ⌘N would otherwise do
