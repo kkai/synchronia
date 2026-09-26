@@ -50,13 +50,13 @@ Synchrona/
   - iOS 18.5+
   - macOS 15.5+
   - visionOS 2.5+
-- **Swift Version**: 5.0
+- **Swift Version**: 6.0
 - **App Sandbox**: Enabled with read-only file access
 
 ## Architecture Notes
 
 - **SwiftUI Framework**: Modern declarative UI with dark theme
-- **MVVM Pattern**: `TimeZoneStore` as ObservableObject managing app state
+- **MV pattern**: `TimeZoneStore` is `@Observable`, owned by the App and passed via `.environment`
 - **Data Persistence**: UserDefaults for saving user's selected cities
 - **Time Management**: Foundation's TimeZone and Date APIs for accurate time calculations
 - **Multi-platform**: Supports iOS 18.5+, macOS 15.5+, and visionOS 2.5+
