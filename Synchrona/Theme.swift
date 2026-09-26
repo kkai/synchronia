@@ -5,23 +5,41 @@ import CoreText
 /// set in the Fira superfamily (Sans for display, Mono for utility).
 enum Theme {
     // MARK: Palette
-    /// Deep night-blue app background
-    static let abyss = Color(hex: 0x0A0F1C)
-    /// Non-local card rows, subtle lift off abyss
-    static let panel = Color(hex: 0x0F1526)
-    /// Electric ultramarine — identity color, local card block
-    static let meridian = Color(hex: 0x2E45E6)
-    /// Daytime amber — sun icon, DAY badge, noon on the day strip
-    static let solar = Color(hex: 0xFFB627)
-    /// Moonlight silver-blue — night accents
-    static let lunar = Color(hex: 0x9BB0D4)
-    /// Primary text
-    static let paper = Color(hex: 0xF2F5FA)
-    /// Secondary text
-    static let mist = Color(hex: 0x7C8698)
+    //
+    // Values live in Assets.xcassets as light/dark colorset pairs; this names
+    // the roles. The light palette is not an inversion — "Instrument" is a
+    // night aesthetic, so the hues stay and only the luminance flips.
+
+    /// App background. Deep night-blue after dark, a pale cool ground by day.
+    static let abyss = Color.abyss
+    /// Non-local card rows, a step off `abyss` in both appearances.
+    static let panel = Color.panel
+    /// Electric ultramarine — identity colour, local card block.
+    /// **The same in both appearances**: it is the one thing that should not
+    /// move. White on it measures 6.8:1, so text over the block stays legible.
+    static let meridian = Color.meridian
+    /// Daytime amber — sun icon and DAY badge.
+    static let solar = Color.solar
+    /// Moonlight silver-blue — night accents.
+    static let lunar = Color.lunar
+    /// Primary text on `abyss` and `panel`.
+    static let paper = Color.paper
+    /// Secondary text, quiet labels.
+    static let mist = Color.mist
+    /// Text sitting on the `meridian` block.
+    ///
+    /// Near-white in both appearances, and that is the point: the local row
+    /// stays saturated blue in light mode while the panel rows go white, so
+    /// `paper` flips and this must not. Anything drawn over `meridian` uses
+    /// this instead.
+    static let onMeridian = Color.onMeridian
 
     /// The day cycle as a 24-hour gradient: midnight → dawn → noon → dusk → midnight.
     /// Stop locations are hours / 24.
+    ///
+    /// **Identical in light and dark, deliberately.** This depicts the sky, not
+    /// the interface. Giving it a light variant would mean inverting the
+    /// subject the app exists to show.
     static let dayCycle = Gradient(stops: [
         .init(color: Color(hex: 0x101736), location: 0.0),   // 0h  midnight
         .init(color: Color(hex: 0x1C2C5C), location: 5.0 / 24),  // 5h  pre-dawn
@@ -59,6 +77,10 @@ enum Theme {
     }
 }
 
+/// Literal hex colours, still used by `Theme.dayCycle`.
+///
+/// The rest of the palette moved to the asset catalog for its light/dark pairs;
+/// the day-cycle gradient has no light variant by design, so it stays literal.
 extension Color {
     init(hex: UInt32) {
         self.init(

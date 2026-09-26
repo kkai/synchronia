@@ -6,3 +6,6 @@ build/
 
 # Xcode user state
 xcuserdata/
+
+# Extra derived-data folders from per-platform builds
+build-*/
