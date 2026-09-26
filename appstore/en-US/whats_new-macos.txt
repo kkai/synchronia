@@ -1,0 +1,6 @@
+Version 1.1
+
+- You can add any time zone, not only the 20 listed cities. Search for Honolulu or Lisbon and it is there.
+- Fixed: on the last day of a month, a city already on tomorrow could show -30 DAY. It now shows +1 DAY.
+- Fixed: on the two days a year the clocks change, the strip was an hour off.
+- Fixed: after a trip, the blue row still showed the time zone where you first opened the app. It now follows your Mac.
