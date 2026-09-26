@@ -4,13 +4,13 @@ The strip along the bottom is the main idea. It lays out the whole day, midnight
 
 You can also leave the mouse alone. The strip takes keyboard focus, and the arrow keys move an hour at a time, or five minutes with Shift held. Command-0 jumps back to now.
 
-Each city row shows the time in large, light digits, the zone abbreviation, and a sun or moon for day and night. When a city is already on tomorrow or still on yesterday, a +1 DAY or -1 DAY marker appears next to the time. Your own zone stays pinned in blue at the top of the list.
+Each city row shows the time in large, light digits, the zone abbreviation, and a sun or moon for day and night. When a city is already on tomorrow or still on yesterday, a +1 DAY or -1 DAY marker appears next to the time. Your own zone is the blue row, and it follows your Mac when you travel.
 
 Times follow your Mac. If your region uses a 24-hour clock, so does Synchrona, and you can override that either way in Settings.
 
 Synchrona follows your appearance too. In light mode the window is a pale, cool white; in dark mode it goes to near-black. The day band is the one thing that does not change, because it shows the sky rather than the interface.
 
-Add cities with Command-N from a built-in list of 20. Remove one by selecting it and pressing Delete, or by right-clicking the row. The window resizes down to a narrow strip you can park beside your work, and the day band redraws to fit whatever width you give it.
+Add cities with Command-N. The list starts with twenty common cities, and search finds any time zone by name. Remove one by selecting it and pressing Delete, or by right-clicking the row. The window resizes down to a narrow strip you can park beside your work, and the day band redraws to fit whatever width you give it.
 
 Your list is saved on this Mac and nowhere else. Synchrona has no accounts and makes no network requests.
 

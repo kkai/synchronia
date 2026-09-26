@@ -204,3 +204,55 @@ on macOS and `altool --validate-app` passes with no errors.
 - **Subtitle** — `appInfoLocalizations.subtitle` is null and is app-level, so it
   is shared across all platforms on this record.
 - **Export compliance** and **Submit**.
+
+---
+
+# 1.1 (build 3), iOS and macOS: staged 2026-09-26, NOT submitted
+
+Both versions are `READY_FOR_REVIEW` with release type `MANUAL`. Each has a
+review submission with its version as the item. **The only step left is the
+submit call below, once per platform.** It is outward-facing: Apple starts
+reviewing.
+
+| | iOS | macOS |
+|---|---|---|
+| Version | `32021842-0ad8-41b1-b75b-01a02019259b` | `389316b2-7e43-469e-ae11-cd173060bd93` |
+| en-US localization | `e86bb78e-d21e-47c4-bf1e-2d256300bf5e` | `a9120824-a9c3-4ecf-a334-dcb7422357ac` |
+| Build 1.1 (3), VALID, attached | `0bbe6344-59b7-4a74-b3dc-fb7429d32f79` | `ec84ded3-6410-45f4-94d4-8b28c864dd3e` |
+| Review submission | `ec77a35c-0bd1-4d12-9091-3750aa06549a` | `f732fbed-a384-45eb-a7d0-ff67f5e73410` |
+| Screenshots | 4 × `APP_IPHONE_65`, 4 × `APP_IPAD_PRO_3GEN_129` (new) | 5 × `APP_DESKTOP`, carried over from 1.0 |
+| Copy | `en-US/description.txt`, `en-US/whats_new.txt` | `en-US/description-macos.txt`, `en-US/whats_new-macos.txt` |
+
+Submit (from `studio/appstoreconnect`):
+
+```bash
+python3 asc.py PATCH reviewSubmissions/ec77a35c-0bd1-4d12-9091-3750aa06549a \
+  '{"data":{"type":"reviewSubmissions","id":"ec77a35c-0bd1-4d12-9091-3750aa06549a","attributes":{"submitted":true}}}'
+python3 asc.py PATCH reviewSubmissions/f732fbed-a384-45eb-a7d0-ff67f5e73410 \
+  '{"data":{"type":"reviewSubmissions","id":"f732fbed-a384-45eb-a7d0-ff67f5e73410","attributes":{"submitted":true}}}'
+```
+
+After approval, release each version from ASC (release type is MANUAL).
+
+## What 1.1 changes
+
+- Day badges compare calendar dates (1.0 showed -30 DAY across a month end).
+- The scrubber builds wall-clock time, so DST days are no longer an hour off.
+- The local row follows the system time zone (1.0 froze it at first launch).
+- Stable city ids; 1.0 saves still load and duplicates are dropped.
+- iOS: light mode, Settings sheet (12/24-hour), swipe to delete, hold-and-drag
+  to reorder. The Mac keeps its 1.0 layout and menus.
+- Search covers every time zone Foundation knows, not only the curated 20.
+- Privacy manifest (UserDefaults, CA92.1), `ITSAppUsesNonExemptEncryption = NO`,
+  unused `files.user-selected.read-only` entitlement removed.
+- Swift 6 language mode; `SynchronaTests` (24 Swift Testing tests) and six UI tests.
+
+## Reproducing
+
+Archive and export exactly as in section 4, once with
+`-destination 'generic/platform=iOS'` and once with `generic/platform=macOS`.
+Metadata went up with AppShip `metadata --create-version 1.1 --platform IOS|MAC_OS`
+and the iOS screenshots with AppShip `screenshots --platform IOS --replace`
+from `studio/appstoreconnect/screenshots/synchrona-1.1/`. Those were captured by
+the `AppStoreScreenshots` UI test on iPhone 11 Pro Max and iPad Pro 12.9" (6th
+gen), iOS 18.5, once per appearance.
