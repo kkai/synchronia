@@ -11,6 +11,7 @@ struct ContentView: View {
     /// Injected by `SynchronaApp` rather than created here. See the note on
     /// `SynchronaApp.store` for why that matters on macOS.
     @Environment(TimeZoneStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var store = store
@@ -24,6 +25,10 @@ struct ContentView: View {
             #endif
 
             cityList
+
+            #if !os(macOS)
+            SelectionBar()
+            #endif
 
             TimeSlider(timeOffset: $store.timeOffset)
         }
@@ -50,11 +55,21 @@ struct ContentView: View {
             }
         }
         #endif
-        .onAppear {
-            updateSelectedTime()
+        // One tick per minute, on the minute, so the cards change when every
+        // other clock on the device does. The 1.1 timer fired 60 s after
+        // launch, whenever that was, and was rebuilt with every render.
+        .task {
+            while !Task.isCancelled {
+                store.tick()
+                let next = Calendar.current.nextDate(after: Date(),
+                                                     matching: DateComponents(second: 0),
+                                                     matchingPolicy: .nextTime) ?? Date().addingTimeInterval(60)
+                try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.05))
+            }
         }
-        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
-            updateSelectedTime()
+        // A suspended app's sleep does not wake on time; catch up on return.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { store.tick() }
         }
     }
 
@@ -65,7 +80,7 @@ struct ContentView: View {
     /// they did in 1.0: full-bleed blocks with a 1pt seam of `abyss` between.
     /// The Mac keeps 1.0's ScrollView, because a macOS List insets its rows
     /// whatever `listRowInsets` says, and the design is edge to edge; there,
-    /// removal is Edit ▸ Remove City and the Delete key.
+    /// removal is Edit ▸ Remove City (⌘⌫).
     @ViewBuilder
     private var cityList: some View {
         #if os(macOS)
@@ -109,7 +124,7 @@ struct ContentView: View {
         TimeZoneCard(
             city: city,
             time: store.projectedTime,
-            referenceTime: store.selectedTime
+            referenceTime: store.now
         )
         .contentShape(Rectangle())
         .contextMenu {
@@ -155,11 +170,71 @@ struct ContentView: View {
         .frame(maxWidth: .infinity)
     }
     #endif
+}
 
-    private func updateSelectedTime() {
-        store.selectedTime = Date()
+#if !os(macOS)
+/// The line above the strip: what the cards show, and the way back to now.
+///
+/// iOS had only a 10pt triangle over the strip, so nothing said which time was
+/// picked, or that the cards had stopped following the clock at all. The bar is
+/// always there, so the list above does not jump when the Now button appears.
+private struct SelectionBar: View {
+    @Environment(TimeZoneStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(Preference.clockStyle) private var clockStyle: ClockStyle = .system
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(readout)
+                .font(Theme.mono(13, relativeTo: .footnote))
+                .foregroundColor(Theme.mist)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .accessibilityIdentifier("selectionReadout")
+
+            Spacer(minLength: 0)
+
+            if !store.isFollowingNow {
+                Button {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+                        store.jumpToNow()
+                    }
+                } label: {
+                    Text("Now")
+                        .font(Theme.medium(15, relativeTo: .subheadline))
+                        .foregroundColor(Theme.onMeridian)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
+                        .background(Theme.meridian, in: Capsule())
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Back to now")
+                .accessibilityHint("Shows the current time in every city again")
+                .accessibilityIdentifier("nowButton")
+                .transition(.opacity)
+            }
+        }
+        .frame(minHeight: 44)
+        .padding(.horizontal, 20)
+        .background(Theme.abyss)
+        .sensoryFeedback(.selection, trigger: store.isFollowingNow) { _, following in following }
+    }
+
+    /// "Now · 14:37 your time", or "Pinned · 16:00 your time"; a pin on
+    /// another day than today names the weekday ("Pinned · Sat 00:00").
+    private var readout: String {
+        let time = store.projectedTime
+        guard let local = store.cities.first(where: \.isLocal) else { return "" }
+        var format = clockStyle.timeFormat()
+        if clockStyle.showsMeridiem() { format += " a" }
+        if local.dayOffset(from: store.now, for: time) != 0 { format = "EEE " + format }
+        let stamp = local.timeString(for: time, format: format)
+        return store.isFollowingNow ? "Now · \(stamp) your time" : "Pinned · \(stamp) your time"
     }
 }
+#endif
 
 #Preview {
     ContentView()

@@ -10,7 +10,7 @@ Times follow your Mac. If your region uses a 24-hour clock, so does Synchrona, a
 
 Synchrona follows your appearance too. In light mode the window is a pale, cool white; in dark mode it goes to near-black. The day band is the one thing that does not change, because it shows the sky rather than the interface.
 
-Add cities with Command-N. The list starts with twenty common cities, and search finds any time zone by name. Remove one by selecting it and pressing Delete, or by right-clicking the row. The window resizes down to a narrow strip you can park beside your work, and the day band redraws to fit whatever width you give it.
+Add cities with Command-N. The list starts with twenty common cities, and search finds any time zone by name. Remove one by selecting it and pressing Command-Delete, or by right-clicking the row. The window resizes down to a narrow strip you can park beside your work, and the day band redraws to fit whatever width you give it.
 
 Your list is saved on this Mac and nowhere else. Synchrona has no accounts and makes no network requests.
 
