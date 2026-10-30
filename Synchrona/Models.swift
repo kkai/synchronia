@@ -79,11 +79,30 @@ struct CityTimeZone: Identifiable, Codable, Equatable {
     }
 }
 
+/// What the cards show: the present, or a moment the user picked.
+///
+/// 1.0 and 1.1 had only "a day plus an offset", set once at launch to the
+/// whole hour. Opened at 14:37, every card said 14:00 and kept saying it. Now
+/// the default is `.now`, which follows the clock minute by minute; scrubbing
+/// pins a moment, and Now (or Jump to Now) goes back.
+enum TimeSelection: Equatable {
+    case now
+    /// A wall-clock `offset` into the local day containing `day`. The day is
+    /// fixed when the user pins, so a pin left at 23:00 stays at that 23:00
+    /// after midnight instead of every card jumping a day forward.
+    case pinned(day: Date, offset: TimeInterval)
+}
+
 @Observable
 final class TimeZoneStore {
     var cities: [CityTimeZone] = []
-    var selectedTime = Date()
-    var timeOffset: TimeInterval = 0
+
+    /// The present, to the last tick. `ContentView` calls `tick()` on every
+    /// minute boundary and when the app comes back to the foreground.
+    private(set) var now: Date
+
+    /// Following the clock, or pinned by the scrubber.
+    private(set) var selection: TimeSelection = .now
 
     /// Whether the add-city sheet is up.
     ///
@@ -99,19 +118,24 @@ final class TimeZoneStore {
     /// Whether the settings sheet is up (iOS; the Mac has a Settings scene).
     var isPresentingSettings = false
 
-    /// The hour the app opened at, so "Jump to Now" has somewhere to go back to.
-    private(set) var openedAtHour: TimeInterval = 0
-
     @ObservationIgnored private let userDefaults: UserDefaults
     @ObservationIgnored private let citiesKey = "SavedCities"
     @ObservationIgnored private let currentTimeZone: () -> TimeZone
+    @ObservationIgnored private let clock: () -> Date
+    @ObservationIgnored private let calendar: () -> Calendar
     @ObservationIgnored private var timeZoneObserver: NSObjectProtocol?
+    @ObservationIgnored private var clockObserver: NSObjectProtocol?
 
     init(userDefaults: UserDefaults = .standard,
          arguments: [String] = ProcessInfo.processInfo.arguments,
-         currentTimeZone: @escaping () -> TimeZone = { .current }) {
+         currentTimeZone: @escaping () -> TimeZone = { .current },
+         clock: @escaping () -> Date = Date.init,
+         calendar: @escaping () -> Calendar = { .current }) {
         self.userDefaults = userDefaults
         self.currentTimeZone = currentTimeZone
+        self.clock = clock
+        self.calendar = calendar
+        self.now = clock()
         // UI tests pass -uitest-reset for a deterministic starting state
         if arguments.contains("-uitest-reset") {
             userDefaults.removeObject(forKey: citiesKey)
@@ -130,30 +154,65 @@ final class TimeZoneStore {
                                            isLocal: false))
             }
         }
-        // Initialize to current hour (0-23)
-        let currentHour = Calendar.current.component(.hour, from: Date())
-        timeOffset = TimeInterval(currentHour) * 3600
-        openedAtHour = timeOffset
-
         // Landing somewhere new while the app is open moves the local row too.
         timeZoneObserver = NotificationCenter.default.addObserver(
             forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main
         ) { [weak self] _ in
             guard let self else { return }
             self.refreshLocalCity(to: self.currentTimeZone())
+            self.tick()
+        }
+        // The user (or the network) set the clock: re-read it rather than
+        // waiting up to a minute for the next tick.
+        clockObserver = NotificationCenter.default.addObserver(
+            forName: .NSSystemClockDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.tick()
         }
     }
 
     deinit {
         if let timeZoneObserver { NotificationCenter.default.removeObserver(timeZoneObserver) }
+        if let clockObserver { NotificationCenter.default.removeObserver(clockObserver) }
     }
 
-    /// Return the scrubber to the present.
+    /// Re-reads the clock. In `.now` the cards move with it; a pin stays put.
+    func tick() {
+        now = clock()
+    }
+
+    /// Return to the present and follow it again.
     func jumpToNow() {
-        selectedTime = Date()
-        let hour = Calendar.current.component(.hour, from: selectedTime)
-        let minute = Calendar.current.component(.minute, from: selectedTime)
-        timeOffset = TimeInterval(hour) * 3600 + TimeInterval(minute) * 60
+        selection = .now
+        tick()
+    }
+
+    var isFollowingNow: Bool { selection == .now }
+
+    /// Pins the moment `offset` into today, as the scrubber reads it.
+    func pin(offset: TimeInterval) {
+        let day: Date
+        if case .pinned(let pinnedDay, _) = selection {
+            day = pinnedDay   // keep the day the pin was made on
+        } else {
+            day = now
+        }
+        selection = .pinned(day: day, offset: min(max(offset, 0), 24 * 3600))
+    }
+
+    /// The scrubber's position: wall-clock seconds into the day. Following now,
+    /// that is the current minute; writing it pins.
+    var timeOffset: TimeInterval {
+        get {
+            switch selection {
+            case .now:
+                let parts = calendar().dateComponents([.hour, .minute], from: now)
+                return TimeInterval((parts.hour ?? 0) * 3600 + (parts.minute ?? 0) * 60)
+            case .pinned(_, let offset):
+                return offset
+            }
+        }
+        set { pin(offset: newValue) }
     }
 
     /// Removes the selected city, if it is one that may be removed. The local
@@ -173,8 +232,14 @@ final class TimeZoneStore {
         return !city.isLocal
     }
     
+    /// The instant every card shows.
     var projectedTime: Date {
-        Self.projectedTime(on: selectedTime, offset: timeOffset)
+        switch selection {
+        case .now:
+            return now
+        case .pinned(let day, let offset):
+            return Self.projectedTime(on: day, offset: offset, calendar: calendar())
+        }
     }
 
     /// The instant the scrubber points at: the wall-clock time `offset` into

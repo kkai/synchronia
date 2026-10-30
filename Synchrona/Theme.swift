@@ -62,8 +62,8 @@ enum Theme {
     }
 
     /// City names and emphasized UI text
-    static func medium(_ size: CGFloat) -> Font {
-        .custom("FiraSans-Medium", size: size)
+    static func medium(_ size: CGFloat, relativeTo style: Font.TextStyle? = nil) -> Font {
+        custom("FiraSans-Medium", size: size, relativeTo: style)
     }
 
     /// Reading-weight text (search rows)
@@ -72,8 +72,17 @@ enum Theme {
     }
 
     /// Instrument-panel utility text: abbreviations, hour numerals, badges
-    static func mono(_ size: CGFloat, medium: Bool = false) -> Font {
-        .custom(medium ? "FiraMono-Medium" : "FiraMono-Regular", size: size)
+    static func mono(_ size: CGFloat, medium: Bool = false,
+                     relativeTo style: Font.TextStyle? = nil) -> Font {
+        custom(medium ? "FiraMono-Medium" : "FiraMono-Regular", size: size, relativeTo: style)
+    }
+
+    /// With a text style the font scales with Dynamic Type; without one it
+    /// stays at `size`, as every 1.1 helper did.
+    private static func custom(_ name: String, size: CGFloat,
+                               relativeTo style: Font.TextStyle?) -> Font {
+        guard let style else { return .custom(name, size: size) }
+        return .custom(name, size: size, relativeTo: style)
     }
 }
 

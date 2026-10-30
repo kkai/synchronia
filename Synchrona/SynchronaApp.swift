@@ -100,9 +100,14 @@ struct SynchronaCommands: Commands {
 
         CommandGroup(after: .pasteboard) {
             Divider()
+            // ⌘⌫, not bare Delete. AppKit offers a key to the menu bar's key
+            // equivalents before the focused text field sees it, so a bare
+            // Delete here took Backspace away from the Add City search field
+            // and removed the selected row instead of a typed letter. The
+            // sheet check is belt and braces for the same reason.
             Button("Remove City") { store.removeSelectedCity() }
-                .keyboardShortcut(.delete, modifiers: [])
-                .disabled(!store.canRemoveSelection)
+                .keyboardShortcut(.delete, modifiers: .command)
+                .disabled(!store.canRemoveSelection || store.isPresentingCitySearch)
         }
 
         CommandGroup(before: .toolbar) {

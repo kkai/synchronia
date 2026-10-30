@@ -5,6 +5,10 @@ struct TimeSlider: View {
 
     @State private var position = ScrollPosition()
     @State private var isScrubbing = false
+    /// Whether this scrub actually moved the strip. A touch that lifts without
+    /// moving must not pin the time (and snap it to five minutes).
+    @State private var didMove = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     #if os(macOS)
     /// Offset when a pointer drag began, so a drag is relative, not absolute.
@@ -215,19 +219,21 @@ struct TimeSlider: View {
             geo.contentOffset.x
         } action: { _, newX in
             guard isScrubbing else { return }
+            didMove = true
             let hours = Double(newX / hourWidth)
             timeOffset = min(max(hours, 0), 24) * hourInSeconds
         }
         .onScrollPhaseChange { _, newPhase in
             switch newPhase {
             case .tracking, .interacting, .decelerating:
+                if !isScrubbing { didMove = false }
                 isScrubbing = true
             case .animating:
                 isScrubbing = false
             case .idle:
                 let wasScrubbing = isScrubbing
                 isScrubbing = false
-                if wasScrubbing { snapToFiveMinutes() }
+                if wasScrubbing && didMove { snapToFiveMinutes() }
             @unknown default:
                 isScrubbing = false
             }
@@ -235,7 +241,7 @@ struct TimeSlider: View {
         .onAppear { position.scrollTo(x: xPosition(for: timeOffset)) }
         .onChange(of: timeOffset) { _, newValue in
             guard !isScrubbing else { return }
-            withAnimation(.easeInOut(duration: 0.3)) {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
                 position.scrollTo(x: xPosition(for: newValue))
             }
         }
