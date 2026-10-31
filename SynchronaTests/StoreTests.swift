@@ -3,6 +3,7 @@ import Testing
 @testable import Synchrona
 
 @Suite("City list persistence")
+@MainActor
 struct StoreTests {
     /// A private defaults domain per test, so tests neither see nor touch the
     /// app's own saved cities.
@@ -48,6 +49,16 @@ struct StoreTests {
         store.addCity(tokyo)
         store.addCity(tokyo)
         #expect(store.cities.filter { $0.timeZoneIdentifier == "Asia/Tokyo" }.count == 1)
+    }
+
+    @Test("the search list can tell which cities are already rows")
+    func duplicateDetection() {
+        let store = makeStore()
+        #expect(!store.hasCity(named: "Tokyo", timeZoneIdentifier: "Asia/Tokyo"))
+        store.addCity(tokyo)
+        #expect(store.hasCity(named: "Tokyo", timeZoneIdentifier: "Asia/Tokyo"))
+        // Another name in the same zone is another row.
+        #expect(!store.hasCity(named: "Osaka", timeZoneIdentifier: "Asia/Tokyo"))
     }
 
     @Test("a reorder is remembered")

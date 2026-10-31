@@ -5,7 +5,8 @@ struct TimeZoneCard: View {
     let time: Date
     let referenceTime: Date
 
-    @AppStorage(Preference.clockStyle) private var clockStyle: ClockStyle = .system
+    @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The local row is a saturated `meridian` block in both appearances, while
     /// the other rows follow the appearance. So text colour depends on which
@@ -20,75 +21,95 @@ struct TimeZoneCard: View {
     private var accent: Color { city.isLocal ? Theme.onMeridian : Theme.solar }
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(city.cityName)
-                        .font(Theme.medium(20))
-                        .foregroundColor(primaryText)
-
-                    Spacer()
-
-                    if city.isDaytime(for: time) {
-                        Image(systemName: "sun.max.fill")
-                            .foregroundColor(accent)
-                            .font(.title3)
-                    } else {
-                        Image(systemName: "moon.fill")
-                            .foregroundColor(city.isLocal ? Theme.onMeridian.opacity(0.7) : Theme.lunar)
-                            .font(.title3)
-                    }
+        Group {
+            // At accessibility sizes the digits alone can fill the width, so
+            // the name sits above the time instead of colliding with it.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    nameBlock
+                    timeBlock
                 }
-
-                Text(city.abbreviation)
-                    .font(Theme.mono(13))
-                    .foregroundColor(secondaryText)
-            }
-
-            Spacer()
-
-            VStack(alignment: .trailing) {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(city.timeString(for: time, format: clockStyle.timeFormat()))
-                        .font(Theme.display(52))
-                        .foregroundColor(primaryText)
-                        .monospacedDigit()
-                        .accessibilityIdentifier("cardTime-\(city.cityName)")
-
-                    VStack(alignment: .leading) {
-                        if clockStyle.showsMeridiem() {
-                            Text(city.amPmString(for: time))
-                                .font(Theme.mono(15))
-                                .foregroundColor(secondaryText)
-                                .offset(y: -8)
-                                .accessibilityIdentifier("cardMeridiem-\(city.cityName)")
-                        }
-
-                        let dayOffset = city.dayOffset(from: referenceTime, for: time)
-                        if dayOffset != 0 {
-                            Text(dayOffset > 0 ? "+\(dayOffset) DAY" : "\(dayOffset) DAY")
-                                .font(Theme.mono(10, medium: true))
-                                .foregroundColor(accent)
-                                .offset(y: -4)
-                        }
-                    }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack {
+                    nameBlock
+                    Spacer()
+                    timeBlock
                 }
             }
         }
         .padding(.vertical, 20)
         .padding(.horizontal, 20)
-        #if os(macOS)
-        // Cap the content, not the row. A Mac window can be 2000pt wide, and
-        // name-hard-left with time-hard-right leaves a lake between them; the
-        // ledger reading only works while the two are in the same glance. The
-        // block itself still runs full width, which is the design.
+        // Cap the content, not the row. A Mac window or an iPad can be far
+        // wider than a phone, and name-hard-left with time-hard-right leaves a
+        // lake between them; the ledger reading only works while the two are
+        // in the same glance. The block itself still runs full width, which
+        // is the design.
         .frame(maxWidth: 820)
         .frame(maxWidth: .infinity)
-        #endif
         .background(
             Rectangle()
                 .fill(city.isLocal ? Theme.meridian : Theme.panel)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(city.spokenDescription(at: time, reference: referenceTime,
+                                                   clockStyle: clockStyle))
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityIdentifier("cardTime-\(city.cityName)")
+    }
+
+    private var nameBlock: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(city.cityName)
+                    .font(Theme.medium(20, relativeTo: .title3))
+                    .foregroundColor(primaryText)
+
+                Spacer()
+
+                if city.isDaytime(for: time) {
+                    Image(systemName: "sun.max.fill")
+                        .foregroundColor(accent)
+                        .font(.title3)
+                } else {
+                    Image(systemName: "moon.fill")
+                        .foregroundColor(city.isLocal ? Theme.onMeridian.opacity(0.7) : Theme.lunar)
+                        .font(.title3)
+                }
+            }
+
+            Text(city.abbreviation(at: time))
+                .font(Theme.mono(13, relativeTo: .footnote))
+                .foregroundColor(secondaryText)
+        }
+    }
+
+    private var timeBlock: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+            Text(city.timeString(for: time, format: clockStyle.timeFormat()))
+                .font(Theme.display(52, relativeTo: .largeTitle))
+                .foregroundColor(primaryText)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+
+            VStack(alignment: .leading) {
+                if clockStyle.showsMeridiem() {
+                    Text(city.amPmString(for: time))
+                        .font(Theme.mono(15, relativeTo: .subheadline))
+                        .foregroundColor(secondaryText)
+                        .offset(y: -8)
+                }
+
+                let dayOffset = city.dayOffset(from: referenceTime, for: time)
+                if dayOffset != 0 {
+                    Text(dayOffset > 0 ? "+\(dayOffset) DAY" : "\(dayOffset) DAY")
+                        .font(Theme.mono(12, medium: true, relativeTo: .caption2))
+                        .foregroundColor(accent)
+                        .offset(y: -4)
+                }
+            }
+        }
     }
 }
 

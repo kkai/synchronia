@@ -12,6 +12,7 @@ struct ContentView: View {
     /// `SynchronaApp.store` for why that matters on macOS.
     @Environment(TimeZoneStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
 
     var body: some View {
         @Bindable var store = store
@@ -30,7 +31,12 @@ struct ContentView: View {
             SelectionBar()
             #endif
 
-            TimeSlider(timeOffset: $store.timeOffset)
+            TimeSlider(timeOffset: $store.timeOffset,
+                       accessibilityValue: store.selectionDescription(clockStyle: clockStyle))
+                // The strip is a fixed 80pt band; its numerals may grow a
+                // little, but the value is spoken, and the cards carry the
+                // large text.
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         }
         .background(Theme.abyss)
         .sheet(isPresented: $store.isPresentingCitySearch) {
@@ -89,6 +95,11 @@ struct ContentView: View {
                 ForEach(store.cities) { city in
                     row(for: city)
                         .onTapGesture { store.selectedCityID = city.id }
+                        // The 3pt bar is the only visible sign of selection;
+                        // VoiceOver needs to hear which row Remove City and
+                        // Move Up/Down will act on.
+                        .accessibilityAddTraits(store.selectedCityID == city.id
+                                                ? [.isButton, .isSelected] : .isButton)
                         .overlay(alignment: .leading) {
                             if store.selectedCityID == city.id {
                                 Rectangle()
@@ -140,7 +151,9 @@ struct ContentView: View {
     private var header: some View {
         HStack {
             Text("synchrona")
-                .font(Theme.light(30))
+                .font(Theme.light(30, relativeTo: .title))
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .accessibilityAddTraits(.isHeader)
                 .tracking(3)
                 .foregroundColor(Theme.paper)
 
@@ -181,7 +194,7 @@ struct ContentView: View {
 private struct SelectionBar: View {
     @Environment(TimeZoneStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage(Preference.clockStyle) private var clockStyle: ClockStyle = .system
+    @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
 
     var body: some View {
         HStack(spacing: 12) {
@@ -218,6 +231,8 @@ private struct SelectionBar: View {
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 20)
+        .frame(maxWidth: 820)
+        .frame(maxWidth: .infinity)
         .background(Theme.abyss)
         .sensoryFeedback(.selection, trigger: store.isFollowingNow) { _, following in following }
     }

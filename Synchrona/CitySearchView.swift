@@ -12,11 +12,15 @@ struct CitySearchView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                #if os(macOS)
                 SearchBar(text: $searchText)
                     .padding()
+                #endif
 
                 List(filteredCities, id: \.timeZoneIdentifier) { city in
-                    CityRow(city: city) {
+                    CityRow(city: city,
+                            isAdded: store.hasCity(named: city.name,
+                                                   timeZoneIdentifier: city.timeZoneIdentifier)) {
                         addCity(city)
                     }
                     .listRowBackground(Theme.panel)
@@ -27,12 +31,21 @@ struct CitySearchView: View {
             }
             .background(Theme.abyss)
             .navigationTitle("Add City")
+            #if !os(macOS)
+            // The system field: it brings Dictation, the clear button and the
+            // keyboard's Search key, and sits where people look for it. The
+            // Mac keeps its own field, because `.searchable` in a sheet there
+            // lands in a toolbar the sheet does not have.
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $searchText,
+                        placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Search cities…")
+            #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
                         dismiss()
                     }
-                    .foregroundColor(Theme.paper)
                 }
             }
         }
@@ -54,12 +67,10 @@ struct CitySearchView: View {
     }
 }
 
+#if os(macOS)
 struct SearchBar: View {
     @Binding var text: String
-
-    #if os(macOS)
     @FocusState private var isFocused: Bool
-    #endif
 
     var body: some View {
         HStack {
@@ -67,7 +78,7 @@ struct SearchBar: View {
                 .foregroundColor(Theme.mist)
 
             field
-                .font(Theme.book(16))
+                .font(Theme.book(16, relativeTo: .body))
                 .foregroundColor(Theme.paper)
                 .padding(.vertical, 8)
                 .padding(.horizontal, 12)
@@ -80,35 +91,31 @@ struct SearchBar: View {
         }
     }
 
-    #if os(macOS)
     /// Unstyled, because the stock macOS field draws its own bezel on top of
     /// the panel background this view already provides, and rings it in
     /// `keyboardFocusIndicatorColor` — the *system* accent, which SwiftUI's
     /// `.tint` does not reach. On a Mac whose accent is orange that made the
     /// search field the one warm thing in an otherwise blue sheet.
     private var field: some View {
-        TextField("Search cities...", text: $text)
+        TextField("Search cities…", text: $text)
             .textFieldStyle(.plain)
             .focused($isFocused)
     }
 
     private var focusRing: Color { isFocused ? Theme.meridian : .clear }
-    #else
-    private var field: some View {
-        TextField("Search cities...", text: $text)
-    }
-
-    private var focusRing: Color { .clear }
-    #endif
 }
+
+#endif
 
 struct CityRow: View {
     #if os(macOS)
     @State private var isHovered = false
     #endif
-    @AppStorage(Preference.clockStyle) private var clockStyle: ClockStyle = .system
+    @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
 
     let city: WorldCity
+    /// Already in the list: shown with a checkmark and not offered again.
+    var isAdded = false
     let onTap: () -> Void
 
     var body: some View {
@@ -116,11 +123,11 @@ struct CityRow: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(city.name)
-                        .font(Theme.medium(16))
+                        .font(Theme.medium(16, relativeTo: .body))
                         .foregroundColor(Theme.paper)
 
-                    Text(city.country)
-                        .font(Theme.book(13))
+                    Text(isAdded ? "Already added" : city.country)
+                        .font(Theme.book(13, relativeTo: .footnote))
                         .foregroundColor(Theme.mist)
                 }
 
@@ -128,15 +135,23 @@ struct CityRow: View {
 
                 VStack(alignment: .trailing, spacing: 4) {
                     Text(currentTime(for: city))
-                        .font(Theme.light(20))
+                        .font(Theme.light(20, relativeTo: .title3))
                         .foregroundColor(Theme.paper)
                         .monospacedDigit()
 
                     Text(timeZoneAbbreviation(for: city))
-                        .font(Theme.mono(11))
+                        .font(Theme.mono(11, relativeTo: .caption2))
                         .foregroundColor(Theme.mist)
                 }
+
+                if isAdded {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.meridian)
+                        .accessibilityHidden(true)
+                }
             }
+            .opacity(isAdded ? 0.6 : 1)
             .padding(.vertical, 8)
             .contentShape(Rectangle())
             #if os(macOS)
@@ -148,6 +163,8 @@ struct CityRow: View {
         // keyboard activation. The hover fill above puts back the one that
         // matters for discovering that a row is clickable at all.
         .buttonStyle(.plain)
+        .disabled(isAdded)
+        .accessibilityValue(isAdded ? "Already added" : "")
         #if os(macOS)
         .onHover { isHovered = $0 }
         #endif
@@ -158,19 +175,17 @@ struct CityRow: View {
             return "--:--"
         }
 
-        let formatter = DateFormatter()
-        formatter.timeZone = timeZone
-        formatter.dateFormat = clockStyle.showsMeridiem()
+        let format = clockStyle.showsMeridiem()
             ? clockStyle.timeFormat() + " a"
             : clockStyle.timeFormat()
-        return formatter.string(from: Date())
+        return DateFormatter.cached(format: format, timeZone: timeZone).string(from: Date())
     }
 
     private func timeZoneAbbreviation(for city: WorldCity) -> String {
         guard let timeZone = TimeZone(identifier: city.timeZoneIdentifier) else {
             return ""
         }
-        return timeZone.abbreviation() ?? ""
+        return timeZone.shortName(at: Date())
     }
 }
 
