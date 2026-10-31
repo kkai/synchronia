@@ -175,15 +175,17 @@ struct ContentView: View {
         HStack {
             Text("synchrona")
                 .font(Theme.light(30, relativeTo: .title))
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
                 .tracking(3)
                 .foregroundColor(Theme.paper)
 
             Spacer()
 
-            ShareLink(item: store.snapshotText(clockStyle: clockStyle),
-                      preview: SharePreview("Times in your cities")) {
+            // No custom preview: the sheet's header then shows the text
+            // itself, so people see what they are about to send.
+            ShareLink(item: store.snapshotText(clockStyle: clockStyle)) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.title2.weight(.light))
                     .foregroundColor(Theme.paper)
@@ -214,6 +216,10 @@ struct ContentView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 15)
+        // A wordmark and three 44pt buttons share one line; past xxLarge the
+        // wordmark broke mid-word and the buttons overprinted each other. The
+        // cards below carry the large text.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .background(Theme.abyss)
         .frame(maxWidth: .infinity)
     }

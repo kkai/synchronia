@@ -151,7 +151,6 @@ struct CityRow: View {
                         .accessibilityHidden(true)
                 }
             }
-            .opacity(isAdded ? 0.6 : 1)
             .padding(.vertical, 8)
             .contentShape(Rectangle())
             #if os(macOS)
