@@ -23,6 +23,16 @@ city databases).
 - **1.2** (branch `release-1.2`, not submitted) pulled forward from below:
   the time snapshot (1.2), haptic ticks (1.2), widgets and the Mac menu bar
   item (1.3), plus Dynamic Type/VoiceOver, an App Group, Mac reorder.
+- **Requested for 1.3 (Kai, 2026-10-31): widgets on the Mac.** 1.2 ships
+  widgets on iOS only. Add a macOS widget extension: small/medium/large on the
+  desktop and in Notification Center (macOS 14+), same layouts and Fira styling
+  as the iOS widgets, and a city picker in the widget's edit menu. It needs the
+  Mac app's city list in a shared container: an App Group for the Mac target
+  too (sandboxed apps use `group.de.kaikunze.Synchrona` registered in the
+  portal, or the team-prefixed `8H42EZRCCP.` form), plus a one-time move of the
+  Mac's `.standard` defaults into it, tested like the iOS migration. Large
+  widget: all cities with the day band. Mac screenshots of a widget for the
+  listing.
 - Still open from this plan: real sunrise/sunset (needs coordinates),
   scrubbing across days, fine scrub, watchOS, App Intents, iCloud sync,
   custom labels, the planner, the tip jar.
