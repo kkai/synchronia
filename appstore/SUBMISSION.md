@@ -264,7 +264,14 @@ gen), iOS 18.5, once per appearance.
 
 # 1.2 (build 5), iOS and macOS: branch `release-1.2`
 
-State on 2026-10-31: **versions created, build 5 attached on iOS and macOS, not submitted.**
+State on 2026-10-31: **SUBMITTED on iOS (build 6) and macOS (build 5), 09:52 UTC,
+WAITING_FOR_REVIEW.** Release type MANUAL: press Release after approval.
+Review submissions: iOS `8205d35d-ebd3-44eb-a2eb-82a2c46370ff`, macOS
+`28fdf0e2-d7f8-49cc-b095-a9147cd94d01`. After submitting, also set: the
+promotional text (both; it had been empty since 1.0), iOS review notes (they
+were empty; now explain the widgets and the App Group), and the subtitle
+"World clock with a time slider" on the pending app info (live listing shows
+it from the 1.2 release on).
 
 | Platform | 1.2 version id | Build 5 |
 |---|---|---|
