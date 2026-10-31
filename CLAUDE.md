@@ -32,7 +32,7 @@ xcodebuild -project Synchrona.xcodeproj -scheme Synchrona -destination 'platform
 # Unit tests (Swift Testing, SynchronaTests); the Synchrona scheme runs them
 xcodebuild test -project Synchrona.xcodeproj -scheme Synchrona \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'
-# UI tests (scrubber, search, reorder, delete, settings)
+# UI tests (scrubber, search, reorder, delete, settings, accessibility audits)
 xcodebuild test -project Synchrona.xcodeproj -scheme SynchronaUITests \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'
 ```
@@ -97,3 +97,8 @@ appstore/                   listing copy, SUBMISSION.md runbook
   change. Widgets carry one entry per minute for the next hour.
 - Accessibility: Theme fonts take `relativeTo:`; cards are one VoiceOver
   element each; the strip is one adjustable element (15-minute steps).
+  `AccessibilityAuditTests` runs Apple's audit on the main screen and Add
+  City; its `isAccepted` list documents the findings left on purpose.
+- The local row is named after the zone's city (`CityTimeZone.local(in:)`,
+  "Europe/Berlin" → "Berlin"); rows saved by 1.1 under the long name are
+  renamed at launch.

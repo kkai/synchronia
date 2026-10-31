@@ -23,8 +23,7 @@ struct ClockEntry: TimelineEntry {
         let savedLocal = saved.first(where: \.isLocal)
         let local = savedLocal?.timeZoneIdentifier == zone.identifier
             ? savedLocal!
-            : CityTimeZone(cityName: zone.localizedName(for: .generic, locale: .current) ?? "Local",
-                           timeZoneIdentifier: zone.identifier, isLocal: true)
+            : CityTimeZone.local(in: zone)
         let style = defaults.string(forKey: Preference.clockStyle).flatMap(ClockStyle.init(rawValue:)) ?? .system
         return ClockEntry(date: date, local: local, cities: others, clockStyle: style)
     }

@@ -104,3 +104,24 @@ extension CityTimeZone {
         return last.replacingOccurrences(of: "_", with: " ")
     }
 }
+
+extension CityTimeZone {
+    /// The device's own row, named after the zone's city: "Europe/Berlin"
+    /// reads "Berlin", "America/Argentina/Buenos_Aires" "Buenos Aires".
+    ///
+    /// 1.0–1.1 used the zone's long name ("Central European Time"), which
+    /// clashed with the city names every other row, the share text and the
+    /// widgets use. Zones with no city in the identifier (UTC, Etc/GMT+1)
+    /// keep the long name.
+    static func local(in zone: TimeZone) -> CityTimeZone {
+        CityTimeZone(cityName: localName(for: zone), timeZoneIdentifier: zone.identifier, isLocal: true)
+    }
+
+    static func localName(for zone: TimeZone) -> String {
+        let parts = zone.identifier.split(separator: "/")
+        if parts.count > 1, parts.first != "Etc", let last = parts.last {
+            return last.replacingOccurrences(of: "_", with: " ")
+        }
+        return zone.localizedName(for: .generic, locale: .current) ?? zone.identifier
+    }
+}

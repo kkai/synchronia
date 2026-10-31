@@ -133,6 +133,16 @@ struct StoreTests {
         #expect(makeStore(in: "America/Los_Angeles").cities.map(\.id) == store.cities.map(\.id))
     }
 
+    @Test("a local row saved by 1.1 under the zone's long name is renamed to its city")
+    func localRowRenamedFromLongName() {
+        let old = CityTimeZone(cityName: "Central European Standard Time",
+                               timeZoneIdentifier: "Europe/Berlin", isLocal: true)
+        CityStorage.save([old, newYork], to: defaults)
+        let store = makeStore(in: "Europe/Berlin")
+        #expect(store.cities.first?.cityName == "Berlin")
+        #expect(store.cities.map(\.cityName).contains("New York"))
+    }
+
     @Test("Mac Move Up and Move Down shift the selected row and stop at the ends")
     func moveSelection() {
         let store = makeStore()
