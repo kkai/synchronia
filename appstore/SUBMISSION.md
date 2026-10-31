@@ -268,7 +268,7 @@ State on 2026-10-31: **versions created, build 5 attached on iOS and macOS, not 
 
 | Platform | 1.2 version id | Build 5 |
 |---|---|---|
-| iOS | `9076499c-8b69-4da1-b7b2-9d66f36c7c06` | `f915406c-3c7e-47f9-a9e5-eaddccade733`, uploaded 2026-10-31 |
+| iOS | `9076499c-8b69-4da1-b7b2-9d66f36c7c06` | build **6** `ddfa468b-37d3-4195-83f4-890764f5b22a` (4-city small, 8-city medium, new large widget); build 5 `f915406c-…` superseded |
 | macOS | `a804e0ca-de68-4b6e-9f34-7aec0a344f26` | `df1c7a18-a413-4efd-8fbd-d1a590edeacd`, uploaded 2026-10-31 |
 
 What's New and description set on both from `en-US/whats_new*.txt` and
