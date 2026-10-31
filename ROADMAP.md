@@ -11,6 +11,24 @@ among current competitors (Time Zone Slider, Horzono, World Time Widget all
 ship sliders; Horzono and World Time Widget sync via iCloud and carry large
 city databases).
 
+## Status (2026-10-31)
+
+- **1.1 shipped** (iOS + macOS, live since October): settings, every time zone
+  searchable, reorder/delete, the day-badge, DST and stable-id fixes,
+  `@Observable`, Swift Testing. Not done from that list: a gazetteer with
+  coordinates (search covers zones, not towns) and the visionOS icon (visionOS
+  is dropped instead).
+- **1.1.1** (branch `release-1.1.1`): the cards follow the current minute;
+  iOS Now button and readout.
+- **1.2** (branch `release-1.2`, not submitted) pulled forward from below:
+  the time snapshot (1.2), haptic ticks (1.2), widgets and the Mac menu bar
+  item (1.3), plus Dynamic Type/VoiceOver, an App Group, Mac reorder.
+- Still open from this plan: real sunrise/sunset (needs coordinates),
+  scrubbing across days, fine scrub, watchOS, App Intents, iCloud sync,
+  custom labels, the planner, the tip jar.
+
+The sections below are the original plan, kept as written.
+
 ---
 
 ## 1.1 — Polish (correctness and quick wins)

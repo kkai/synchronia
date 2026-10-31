@@ -1,73 +1,99 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (and other agents; `AGENTS.md` points here) in this
+repository.
 
 ## Project Overview
 
-Synchrona is a time zone management app built with SwiftUI for iOS, macOS, and visionOS. It allows users to track time across multiple time zones with a clean, bold interface featuring:
+Synchrona is a world clock for iOS (iPhone and iPad) and macOS, built from one
+SwiftUI target. Every city is a full-width row ("ledger"), and one 24-hour
+strip at the bottom scrubs all of them at once. Fira Sans/Mono throughout.
 
-- Real-time clock display for multiple cities
-- Time projection slider to see future/past times across all zones
-- City search and management
-- Day/night indicators with sun/moon icons
-- Color-coded local time zone (pink background)
-- Context menu for removing cities
+- Follows the current minute by default (`TimeSelection.now`); scrubbing pins a
+  moment, the Now button (iOS) or View > Jump to Now (Mac, Cmd-0) goes back
+- The local row sits on the ultramarine `meridian` block and follows the
+  device's time zone
+- City search over every Foundation time zone, already-added cities marked
+- Day/night sun and moon icons, "+1 DAY" badges, short zone names at the
+  projected instant (`TimeZone.shortName(at:)`)
+- 12/24-hour setting; the strip labels follow it
+- Share the selected time as text ("16:00 CET (Berlin) = 10:00 EST (New York)")
+- iOS: swipe to delete, hold and drag to reorder, widgets (small, medium, Lock Screen)
+- Mac: single window, menus, Move Up/Down and drag to reorder, optional menu bar item
 
 ## Development Commands
 
-### Building and Running
-- Open the project in Xcode: `open Synchrona.xcodeproj`
-- Build from command line: `xcodebuild -project Synchrona.xcodeproj -scheme Synchrona -configuration Debug build`
-- Build for release: `xcodebuild -project Synchrona.xcodeproj -scheme Synchrona -configuration Release build`
+```bash
+# Build (iOS simulator; pin the 18.5 runtime, see the workspace CLAUDE.md)
+xcodebuild -project Synchrona.xcodeproj -scheme Synchrona \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5' build
+# Build (Mac)
+xcodebuild -project Synchrona.xcodeproj -scheme Synchrona -destination 'platform=macOS' build
+# Unit tests (Swift Testing, SynchronaTests); the Synchrona scheme runs them
+xcodebuild test -project Synchrona.xcodeproj -scheme Synchrona \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'
+# UI tests (scrubber, search, reorder, delete, settings)
+xcodebuild test -project Synchrona.xcodeproj -scheme SynchronaUITests \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'
+```
 
-### Testing
-- Run tests from Xcode using Cmd+U
-- UI tests (target `SynchronaUITests`, covers the bottom time-slider interaction): `xcodebuild test -project Synchrona.xcodeproj -scheme SynchronaUITests -destination 'platform=iOS Simulator,name=iPhone 16 Pro,OS=18.5'`
+Launch arguments: `-uitest-reset` (empty city list), `-uitest-demo` (New York,
+Tokyo, London, Sydney; not saved).
 
 ## Project Structure
 
+All folders are synchronized root groups: add files on disk, never by editing
+`project.pbxproj`.
+
 ```
-Synchrona/
-├── Synchrona.xcodeproj/          # Xcode project file
-└── Synchrona/                    # Main source directory
-    ├── SynchronaApp.swift        # App entry point
-    ├── ContentView.swift         # Main view with time zone list
-    ├── Models.swift              # Data models for time zones and cities
-    ├── TimeZoneCard.swift        # Individual time zone display component
-    ├── TimeSlider.swift          # Time projection slider component
-    ├── CitySearchView.swift      # City search and selection interface
-    ├── Assets.xcassets/          # App icons and assets
-    └── Synchrona.entitlements    # App sandbox entitlements
-└── SynchronaUITests/             # XCUITest suite for the time slider interaction
-    └── SynchronaUITests.swift
+Shared/                     compiled into the app AND the widget extension
+├── CityTimeZone.swift      the row model, day offset, spoken description
+├── Preferences.swift       Preference keys, ClockStyle
+├── AppGroup.swift          App Group suite, 1.1 → 1.2 migration, CityStorage
+├── TimeFormatting.swift    TimeZone.shortName(at:), cached DateFormatters
+├── Theme.swift             palette roles, Fira font helpers (relativeTo:), FontLoader
+├── Palette.xcassets        light/dark colorsets (abyss, panel, meridian, ...)
+└── Fonts/                  Fira Sans/Mono TTFs, registered at runtime
+Synchrona/                  the app (iOS + macOS)
+├── SynchronaApp.swift      scenes, Mac commands, menu bar item
+├── Models.swift            TimeSelection, TimeZoneStore (@MainActor @Observable), WorldCity
+├── ContentView.swift       header (iOS), city list, selection bar, strip
+├── TimeZoneCard.swift      one ledger row (stacks at accessibility sizes)
+├── TimeSlider.swift        the 24-hour strip (iOS scroll, Mac ruler), one adjustable a11y element
+├── CitySearchView.swift    add-city sheet (.searchable on iOS, own field on Mac)
+├── SettingsView.swift      clock style; Mac adds the menu bar section
+├── MenuBarExtra.swift      Mac menu bar label, panel and settings
+├── TimeSnapshot.swift      share/copy text
+├── Synchrona.entitlements  Mac: App Sandbox
+└── Synchrona-iOS.entitlements  iOS: App Group
+SynchronaWidgets/           WidgetKit extension target SynchronaWidgetsExtension (iOS only)
+SynchronaTests/             Swift Testing unit tests
+SynchronaUITests/           XCUITest: interactions + AppStoreScreenshots
+appstore/                   listing copy, SUBMISSION.md runbook
 ```
 
 ## Key Configuration
 
-- **Bundle ID**: de.kaikunze.Synchrona
+- **Bundle IDs**: `de.kaikunze.Synchrona`, widget `de.kaikunze.Synchrona.SynchronaWidgets`
+- **App Group** (iOS only): `group.de.kaikunze.Synchrona`
 - **Development Team**: 8H42EZRCCP
-- **Deployment Targets**: 
-  - iOS 18.5+
-  - macOS 15.5+
-  - visionOS 2.5+
-- **Swift Version**: 6.0
-- **App Sandbox**: Enabled with read-only file access
+- **Deployment targets**: iOS 18.0, macOS 15.5. No visionOS or tvOS build.
+- **Swift**: 6.0 language mode
+- **ASC**: app id 6749289435 (see `appstore/SUBMISSION.md` for its quirks)
 
 ## Architecture Notes
 
-- **SwiftUI Framework**: Modern declarative UI with dark theme
-- **MV pattern**: `TimeZoneStore` is `@Observable`, owned by the App and passed via `.environment`
-- **Data Persistence**: UserDefaults for saving user's selected cities
-- **Time Management**: Foundation's TimeZone and Date APIs for accurate time calculations
-- **Multi-platform**: Supports iOS 18.5+, macOS 15.5+, and visionOS 2.5+
-- **Real-time Updates**: Timer-based updates every minute for current time
-- **Gesture Support**: Slider for time projection, context menus for city removal
-
-## Key Components
-
-- **CityTimeZone**: Core data model representing a city with timezone info
-- **TimeZoneStore**: State management for cities list and time projection
-- **TimeZoneCard**: UI component displaying time, city name, and day/night status
-- **TimeSlider**: Interactive slider for projecting time across all zones
-- **CitySearchView**: Modal interface for searching and adding new cities
-- **WorldCity**: Static data for popular cities and their timezones
+- MV: `TimeZoneStore` is `@MainActor @Observable`, owned by `SynchronaApp`
+  and passed via `.environment`. No view models.
+- Persistence: the city list (JSON under `SavedCities`) and `clockStyle` live
+  in `UserDefaults.synchrona`: the App Group suite on iOS (so the widgets can
+  read it), `.standard` on the Mac. `AppGroup.migrate` copies the 1.1 data
+  once at launch and leaves the old copy in place.
+- Time: the store keeps `now` (ticked on the minute by `startClock()`, on
+  foreground, and on clock/zone changes) and a `selection`. A pin is a
+  wall-clock offset into a fixed day, built from hour and minute so DST days
+  line up with the strip labels.
+- The app reloads widget timelines after every save and on a clock-style
+  change. Widgets carry one entry per minute for the next hour.
+- Accessibility: Theme fonts take `relativeTo:`; cards are one VoiceOver
+  element each; the strip is one adjustable element (15-minute steps).
