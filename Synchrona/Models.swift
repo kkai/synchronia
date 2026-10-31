@@ -147,6 +147,7 @@ final class TimeZoneStore {
     // isolated; the tokens themselves are only handed back to NotificationCenter.
     @ObservationIgnored nonisolated(unsafe) private var timeZoneObserver: NSObjectProtocol?
     @ObservationIgnored nonisolated(unsafe) private var clockObserver: NSObjectProtocol?
+    @ObservationIgnored nonisolated(unsafe) private var clockTask: Task<Void, Never>?
 
     init(userDefaults: UserDefaults = .standard,
          arguments: [String] = ProcessInfo.processInfo.arguments,
@@ -200,6 +201,26 @@ final class TimeZoneStore {
     deinit {
         if let timeZoneObserver { NotificationCenter.default.removeObserver(timeZoneObserver) }
         if let clockObserver { NotificationCenter.default.removeObserver(clockObserver) }
+        clockTask?.cancel()
+    }
+
+    /// Ticks on every minute boundary, so the cards change when every other
+    /// clock on the device does. Started once by the app. This used to live
+    /// in `ContentView`; on the Mac the menu bar item has to keep time with
+    /// the window closed, so the store keeps it now.
+    func startClock() {
+        guard clockTask == nil else { return }
+        clockTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let now = Date()
+                let next = Calendar.current.nextDate(after: now, matching: DateComponents(second: 0),
+                                                     matchingPolicy: .nextTime)
+                    ?? now.addingTimeInterval(60)
+                try? await Task.sleep(for: .seconds(max(next.timeIntervalSince(now), 0) + 0.05))
+                guard let self else { return }
+                self.tick()
+            }
+        }
     }
 
     /// Re-reads the clock. In `.now` the cards move with it; a pin stays put.

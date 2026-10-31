@@ -3,6 +3,10 @@ import SwiftUI
 /// Where a preference is stored, and the one place that name is spelled.
 enum Preference {
     static let clockStyle = "clockStyle"
+    /// Mac: show the menu bar item.
+    static let showsMenuBarExtra = "showsMenuBarExtra"
+    /// Mac: the city the menu bar item shows beside local time (a city id).
+    static let menuBarCityID = "menuBarCityID"
 }
 
 extension UserDefaults {
@@ -90,15 +94,20 @@ struct SettingsView: View {
 
     private var form: some View {
         Form {
-            Picker("Clock", selection: $clockStyle) {
-                ForEach(ClockStyle.allCases) { style in
-                    Text(style.title).tag(style)
+            Section {
+                Picker("Clock", selection: $clockStyle) {
+                    ForEach(ClockStyle.allCases) { style in
+                        Text(style.title).tag(style)
+                    }
                 }
+                .pickerStyle(.inline)
+                Text("Following the system uses whatever your \(deviceName) uses: \(ClockStyle.system.timeFormat().contains("H") ? "18:30" : "6:30 PM") here.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
-            .pickerStyle(.inline)
-            Text("Following the system uses whatever your \(deviceName) uses: \(ClockStyle.system.timeFormat().contains("H") ? "18:30" : "6:30 PM") here.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            #if os(macOS)
+            MenuBarSettings()
+            #endif
         }
     }
 
