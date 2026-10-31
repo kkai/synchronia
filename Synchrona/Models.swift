@@ -324,24 +324,18 @@ final class TimeZoneStore {
     /// 1.0 saved the local city once, on first launch, and never looked again:
     /// open the app in Tokyo, fly to Berlin, and the blue "here" row still said
     /// Japan Standard Time while the scrubber and the DAY badges quietly used
-    /// Berlin. The row keeps its place in the list; its saved name is kept only
-    /// while the zone is unchanged.
+    /// Berlin. The row keeps its place in the list and is renamed from the
+    /// zone's city (`CityTimeZone.local(in:)`) whenever that differs.
     func refreshLocalCity(to zone: TimeZone) {
         if let index = cities.firstIndex(where: \.isLocal) {
-            guard cities[index].timeZoneIdentifier != zone.identifier else { return }
-            cities[index] = Self.localCity(in: zone)
+            let local = CityTimeZone.local(in: zone)
+            // The name check renames rows saved by 1.1 under the zone's long name.
+            guard cities[index] != local else { return }
+            cities[index] = local
         } else {
-            cities.insert(Self.localCity(in: zone), at: 0)
+            cities.insert(CityTimeZone.local(in: zone), at: 0)
         }
         saveCities()
-    }
-
-    private static func localCity(in zone: TimeZone) -> CityTimeZone {
-        CityTimeZone(
-            cityName: zone.localizedName(for: .generic, locale: .current) ?? "Local",
-            timeZoneIdentifier: zone.identifier,
-            isLocal: true
-        )
     }
 
     private func saveCities() {

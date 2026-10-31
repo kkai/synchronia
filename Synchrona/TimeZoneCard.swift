@@ -14,7 +14,7 @@ struct TimeZoneCard: View {
     /// which is why this never mattered before light mode existed.
     private var primaryText: Color { city.isLocal ? Theme.onMeridian : Theme.paper }
     private var secondaryText: Color {
-        city.isLocal ? Theme.onMeridian.opacity(0.65) : Theme.mist
+        city.isLocal ? Theme.onMeridian.opacity(0.8) : Theme.mist
     }
     /// Sun, moon and the DAY badge: the accent hues read against `panel`, but
     /// over the blue block they would fight it, so there they go pale.

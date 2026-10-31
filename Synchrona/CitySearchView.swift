@@ -117,31 +117,24 @@ struct CityRow: View {
     /// Already in the list: shown with a checkmark and not offered again.
     var isAdded = false
     let onTap: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button(action: onTap) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(city.name)
-                        .font(Theme.medium(16, relativeTo: .body))
-                        .foregroundColor(Theme.paper)
-
-                    Text(isAdded ? "Already added" : city.country)
-                        .font(Theme.book(13, relativeTo: .footnote))
-                        .foregroundColor(Theme.mist)
-                }
-
-                Spacer()
-
-                VStack(alignment: .trailing, spacing: 4) {
-                    Text(currentTime(for: city))
-                        .font(Theme.light(20, relativeTo: .title3))
-                        .foregroundColor(Theme.paper)
-                        .monospacedDigit()
-
-                    Text(timeZoneAbbreviation(for: city))
-                        .font(Theme.mono(11, relativeTo: .caption2))
-                        .foregroundColor(Theme.mist)
+                // At accessibility sizes the time drops under the name, as on
+                // the main screen's cards, instead of squeezing it to one word
+                // per line.
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 6) {
+                        nameBlock
+                        timeBlock(alignment: .leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    nameBlock
+                    Spacer()
+                    timeBlock(alignment: .trailing)
                 }
 
                 if isAdded {
@@ -161,12 +154,41 @@ struct CityRow: View {
         // every affordance: no hover, no pressed state, no focus ring, no
         // keyboard activation. The hover fill above puts back the one that
         // matters for discovering that a row is clickable at all.
-        .buttonStyle(.plain)
+        // `.plain` fades a disabled row to well under 4.5:1, which made the
+        // "Already added" rows hard to read; this style keeps them at full
+        // contrast and lets the checkmark carry the state. VoiceOver still
+        // hears the row as dimmed.
+        .buttonStyle(CityRowButtonStyle())
         .disabled(isAdded)
         .accessibilityValue(isAdded ? "Already added" : "")
         #if os(macOS)
         .onHover { isHovered = $0 }
         #endif
+    }
+
+    private var nameBlock: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(city.name)
+                .font(Theme.medium(16, relativeTo: .body))
+                .foregroundColor(Theme.paper)
+
+            Text(isAdded ? "Already added" : city.country)
+                .font(Theme.book(13, relativeTo: .footnote))
+                .foregroundColor(Theme.mist)
+        }
+    }
+
+    private func timeBlock(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 4) {
+            Text(currentTime(for: city))
+                .font(Theme.light(20, relativeTo: .title3))
+                .foregroundColor(Theme.paper)
+                .monospacedDigit()
+
+            Text(timeZoneAbbreviation(for: city))
+                .font(Theme.mono(11, relativeTo: .caption2))
+                .foregroundColor(Theme.mist)
+        }
     }
 
     private func currentTime(for city: WorldCity) -> String {
@@ -190,4 +212,12 @@ struct CityRow: View {
 
 #Preview {
     CitySearchView(store: TimeZoneStore())
+}
+
+/// A press state and nothing else: no disabled fade (see `CityRow`).
+private struct CityRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
 }
