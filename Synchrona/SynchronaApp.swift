@@ -18,10 +18,17 @@ struct SynchronaApp: App {
     /// now single-window, which removes the second window entirely, but the
     /// store still belongs to the app: the Settings scene reads it too, and a
     /// window that can be closed and reopened must not take the data with it.
-    @State private var store = TimeZoneStore()
+    @State private var store: TimeZoneStore
+
+    #if os(macOS)
+    @AppStorage(Preference.showsMenuBarExtra, store: .synchrona) private var showsMenuBarExtra = false
+    #endif
 
     init() {
         FontLoader.registerAll()
+        let store = TimeZoneStore()
+        store.startClock()
+        _store = State(initialValue: store)
     }
 
     var body: some Scene {
@@ -51,6 +58,16 @@ struct SynchronaApp: App {
                 .environment(store)
                 .tint(Theme.meridian)
         }
+
+        // Off by default: a menu bar item is something people opt into.
+        MenuBarExtra(isInserted: $showsMenuBarExtra) {
+            MenuBarPanel()
+                .environment(store)
+                .tint(Theme.meridian)
+        } label: {
+            MenuBarLabel(store: store)
+        }
+        .menuBarExtraStyle(.window)
         #else
         WindowGroup {
             root

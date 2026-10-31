@@ -72,19 +72,8 @@ struct ContentView: View {
             }
         }
         #endif
-        // One tick per minute, on the minute, so the cards change when every
-        // other clock on the device does. The 1.1 timer fired 60 s after
-        // launch, whenever that was, and was rebuilt with every render.
-        .task {
-            while !Task.isCancelled {
-                store.tick()
-                let next = Calendar.current.nextDate(after: Date(),
-                                                     matching: DateComponents(second: 0),
-                                                     matchingPolicy: .nextTime) ?? Date().addingTimeInterval(60)
-                try? await Task.sleep(for: .seconds(max(next.timeIntervalSinceNow, 0) + 0.05))
-            }
-        }
-        // A suspended app's sleep does not wake on time; catch up on return.
+        // The store ticks on the minute (`startClock`). A suspended app's
+        // sleep does not wake on time, though; catch up on return.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.tick() }
         }
