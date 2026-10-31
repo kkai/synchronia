@@ -12,7 +12,7 @@ final class SynchronaUITests: XCTestCase {
         app.launchArguments = ["-uitest-reset"]
         app.launch()
 
-        let slider = app.scrollViews["timeSlider"]
+        let slider = app.descendants(matching: .any).matching(identifier: "timeSlider").firstMatch
         XCTAssertTrue(slider.waitForExistence(timeout: 5), "Bottom time slider should exist")
 
         let timeBefore = firstCardTimeLabel(app)
@@ -42,7 +42,7 @@ final class SynchronaUITests: XCTestCase {
         app.launchArguments = ["-uitest-reset"]
         app.launch()
 
-        let slider = app.scrollViews["timeSlider"]
+        let slider = app.descendants(matching: .any).matching(identifier: "timeSlider").firstMatch
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
 
         let timeBefore = firstCardTimeLabel(app)
@@ -63,7 +63,7 @@ final class SynchronaUITests: XCTestCase {
         app.launchArguments = ["-uitest-reset"]
         app.launch()
 
-        let slider = app.scrollViews["timeSlider"]
+        let slider = app.descendants(matching: .any).matching(identifier: "timeSlider").firstMatch
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
 
         // Add Tokyo via the city search sheet
@@ -80,8 +80,8 @@ final class SynchronaUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(localTime.waitForExistence(timeout: 5))
 
-        let tokyoBefore = tokyoTime.label
-        let localBefore = localTime.label
+        let tokyoBefore = clockReading(tokyoTime.label)
+        let localBefore = clockReading(localTime.label)
 
         // Drag the scrubber to move time forward
         let start = slider.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.4))
@@ -89,8 +89,8 @@ final class SynchronaUITests: XCTestCase {
         start.press(forDuration: 0.1, thenDragTo: end)
         sleep(2)
 
-        XCTAssertNotEqual(tokyoTime.label, tokyoBefore, "Tokyo card must follow the slider")
-        XCTAssertNotEqual(localTime.label, localBefore, "Local card must follow the slider")
+        XCTAssertNotEqual(clockReading(tokyoTime.label), tokyoBefore, "Tokyo card must follow the slider")
+        XCTAssertNotEqual(clockReading(localTime.label), localBefore, "Local card must follow the slider")
 
         // Clean up: remove Tokyo via context menu so runs stay idempotent
         tokyoTime.press(forDuration: 1.5)
@@ -131,13 +131,27 @@ final class SynchronaUITests: XCTestCase {
     }
 
     @MainActor
+    func testSearchMarksCitiesAlreadyAdded() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-demo"]
+        app.launch()
+
+        app.buttons["plus"].tap()
+        let tokyoRow = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Tokyo'")).firstMatch
+        XCTAssertTrue(tokyoRow.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Already added"].exists, "Demo cities are marked as added")
+        XCTAssertFalse(tokyoRow.isEnabled, "An added city cannot be added twice")
+    }
+
+    @MainActor
     func testSettingsSwitchesTheClockFormat() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-uitest-reset"]
         app.launch()
 
+        // Each card is one element whose label reads "City, 9:35 PM, …".
         let meridiem = app.staticTexts.matching(
-            NSPredicate(format: "identifier BEGINSWITH 'cardMeridiem-'")
+            NSPredicate(format: "identifier BEGINSWITH 'cardTime-' AND (label CONTAINS ' AM' OR label CONTAINS ' PM')")
         ).firstMatch
 
         chooseClock("24-hour", in: app)
@@ -196,11 +210,18 @@ final class SynchronaUITests: XCTestCase {
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 
+    /// The card's clock reading, "h:mm" or "HH:mm", out of its spoken label
+    /// ("Tokyo, 9:35 PM, tomorrow, night").
     private func firstCardTimeLabel(_ app: XCUIApplication) -> String {
         let label = app.staticTexts.matching(
             NSPredicate(format: "identifier BEGINSWITH 'cardTime-'")
         ).firstMatch
         guard label.waitForExistence(timeout: 5) else { return "" }
-        return label.label
+        return clockReading(label.label)
+    }
+
+    private func clockReading(_ label: String) -> String {
+        guard let range = label.range(of: #"\d{1,2}:\d{2}"#, options: .regularExpression) else { return "" }
+        return String(label[range])
     }
 }

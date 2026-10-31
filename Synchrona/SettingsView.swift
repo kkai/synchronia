@@ -5,6 +5,11 @@ enum Preference {
     static let clockStyle = "clockStyle"
 }
 
+extension UserDefaults {
+    /// Where the city list and the preferences live.
+    nonisolated(unsafe) static let synchrona: UserDefaults = .standard
+}
+
 /// How times are written.
 ///
 /// The app hardcoded `"h:mm"`, which forced a 12-hour clock on everyone
@@ -51,7 +56,7 @@ enum ClockStyle: String, CaseIterable, Identifiable {
 /// the document window; on iOS a sheet is the native shape. The form is the
 /// same in both.
 struct SettingsView: View {
-    @AppStorage(Preference.clockStyle) private var clockStyle: ClockStyle = .system
+    @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
     #if !os(macOS)
     @Environment(\.dismiss) private var dismiss
     #endif

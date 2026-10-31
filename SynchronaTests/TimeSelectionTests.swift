@@ -9,6 +9,7 @@ private final class FakeClock: @unchecked Sendable {
 }
 
 @Suite("Following now and pinning")
+@MainActor
 struct TimeSelectionTests {
     private let defaults: UserDefaults
     private let zone = TimeZone(identifier: "Europe/Berlin")!

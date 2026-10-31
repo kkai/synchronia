@@ -52,13 +52,13 @@ enum Theme {
 
     // MARK: Type
     /// Big time digits — hairline sans with tabular figures
-    static func display(_ size: CGFloat) -> Font {
-        .custom("FiraSans-ExtraLight", size: size)
+    static func display(_ size: CGFloat, relativeTo style: Font.TextStyle? = nil) -> Font {
+        custom("FiraSans-ExtraLight", size: size, relativeTo: style)
     }
 
     /// Wordmark and other light accents
-    static func light(_ size: CGFloat) -> Font {
-        .custom("FiraSans-Light", size: size)
+    static func light(_ size: CGFloat, relativeTo style: Font.TextStyle? = nil) -> Font {
+        custom("FiraSans-Light", size: size, relativeTo: style)
     }
 
     /// City names and emphasized UI text
@@ -67,8 +67,8 @@ enum Theme {
     }
 
     /// Reading-weight text (search rows)
-    static func book(_ size: CGFloat) -> Font {
-        .custom("FiraSans-Book", size: size)
+    static func book(_ size: CGFloat, relativeTo style: Font.TextStyle? = nil) -> Font {
+        custom("FiraSans-Book", size: size, relativeTo: style)
     }
 
     /// Instrument-panel utility text: abbreviations, hour numerals, badges
@@ -78,7 +78,9 @@ enum Theme {
     }
 
     /// With a text style the font scales with Dynamic Type; without one it
-    /// stays at `size`, as every 1.1 helper did.
+    /// stays at `size`, as every 1.1 helper did. Everything a person reads
+    /// passes a style; only the fixed-height strip's hour numerals and the Mac
+    /// cursor badge do not.
     private static func custom(_ name: String, size: CGFloat,
                                relativeTo style: Font.TextStyle?) -> Font {
         guard let style else { return .custom(name, size: size) }

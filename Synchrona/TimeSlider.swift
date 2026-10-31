@@ -2,6 +2,9 @@ import SwiftUI
 
 struct TimeSlider: View {
     @Binding var timeOffset: TimeInterval
+    /// What VoiceOver reads as the strip's value: "Now, 5:35 PM", or "5:35 PM,
+    /// 3 hours ahead of now". Built by the store, which knows both instants.
+    var accessibilityValue: String = ""
 
     @State private var position = ScrollPosition()
     @State private var isScrubbing = false
@@ -9,6 +12,7 @@ struct TimeSlider: View {
     /// moving must not pin the time (and snap it to five minutes).
     @State private var didMove = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
 
     #if os(macOS)
     /// Offset when a pointer drag began, so a drag is relative, not absolute.
@@ -19,6 +23,42 @@ struct TimeSlider: View {
     private let hourInSeconds: TimeInterval = 3600
     private let hourWidth: CGFloat = 60
     private let maxOffset: TimeInterval = 24 * 3600
+
+    #if !os(macOS)
+    /// The whole hour under the cursor while scrubbing, and a counter of
+    /// snaps: each change is one haptic tick.
+    @State private var scrubbedHour = 0
+    @State private var snaps = 0
+    #endif
+
+    /// The text over `hour`, or nil where the hour gets a tick only.
+    ///
+    /// The strip read 0–24 even on a 12-hour clock. A 12-hour label is wider
+    /// ("12p") and wants room, so on that clock only every third hour is
+    /// labelled; `every` thins the 24-hour labels where space is short (the
+    /// Mac fits the whole day in one window width).
+    nonisolated static func hourLabel(_ hour: Int, twelveHour: Bool, every step: Int = 1) -> String? {
+        if twelveHour {
+            guard hour % max(step, 3) == 0 else { return nil }
+            let h = hour % 12 == 0 ? 12 : hour % 12
+            return "\(h)\(hour % 24 < 12 ? "a" : "p")"
+        }
+        return hour % max(step, 1) == 0 ? "\(hour)" : nil
+    }
+
+    /// The scrubber position as a clock reading in the user's format: "17:35"
+    /// or "5:35 PM". The Mac's cursor badge.
+    nonisolated static func clockText(offset: TimeInterval, twelveHour: Bool,
+                          calendar: Calendar = .current) -> String {
+        let totalMinutes = min(max(Int((offset / 60).rounded()), 0), 24 * 60)
+        let hour = totalMinutes / 60, minute = totalMinutes % 60
+        guard twelveHour else { return String(format: "%02d:%02d", hour, minute) }
+        let h = hour % 12 == 0 ? 12 : hour % 12
+        let meridiem = hour % 24 < 12 ? calendar.amSymbol : calendar.pmSymbol
+        return String(format: "%d:%02d %@", h, minute, meridiem)
+    }
+
+    private var twelveHour: Bool { clockStyle.showsMeridiem() }
 
     private func xPosition(for offset: TimeInterval) -> CGFloat {
         CGFloat(offset / hourInSeconds) * hourWidth
@@ -53,7 +93,19 @@ struct TimeSlider: View {
         }
         .frame(height: 80)
         .background(Theme.abyss)
-        .accessibilityElement(children: .contain)
+        // One adjustable element, on both platforms. iOS exposed 25 "buttons"
+        // named 0:00 … 24:00 and no value; swiping up and down now moves the
+        // time a quarter hour, which is what the strip is for.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Time")
+        .accessibilityValue(accessibilityValue)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: step(by: 1)
+            case .decrement: step(by: -1)
+            @unknown default: break
+            }
+        }
         .accessibilityIdentifier("timeSlider")
         #if os(macOS)
         .focusable()
@@ -75,8 +127,6 @@ struct TimeSlider: View {
         .onKeyPress(keys: [.rightArrow], phases: .down) { press in
             nudge(1, shifted: press.modifiers.contains(.shift)); return .handled
         }
-        .accessibilityLabel("Time of day")
-        .accessibilityValue(accessibilityTimeDescription)
         #endif
     }
 
@@ -92,19 +142,22 @@ struct TimeSlider: View {
         VStack(spacing: 4) {
             HStack(spacing: 0) {
                 ForEach(0...24, id: \.self) { hour in
+                    let label = Self.hourLabel(hour, twelveHour: twelveHour)
                     VStack(spacing: 4) {
-                        Text("\(hour)")
+                        // The empty string keeps unlabelled hours on the same
+                        // baseline, so their ticks line up with the others.
+                        Text(label ?? " ")
                             .font(Theme.mono(12))
                             .foregroundColor(Theme.mist)
+                            .fixedSize()
                         Rectangle()
-                            .fill(Theme.paper.opacity(0.25))
-                            .frame(width: 1, height: 12)
+                            .fill(Theme.paper.opacity(label == nil ? 0.15 : 0.25))
+                            .frame(width: 1, height: label == nil ? 8 : 12)
                     }
-                    .frame(width: hourWidth)
+                    .frame(width: hourWidth, height: 32, alignment: .bottom)
                     .contentShape(Rectangle())
                     .onTapGesture { setOffset(Double(hour) * hourInSeconds) }
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityLabel("\(hour):00")
+                    .accessibilityHidden(true)
                 }
             }
 
@@ -138,12 +191,12 @@ struct TimeSlider: View {
 
         return ZStack(alignment: .topLeading) {
             VStack(spacing: 4) {
-                // An hour label every other hour, so they never collide when the
-                // window is narrow.
+                // An hour label every other hour (every third on a 12-hour
+                // clock), so they never collide when the window is narrow.
                 ZStack(alignment: .topLeading) {
-                    ForEach(Array(stride(from: 0, through: 24, by: 2)), id: \.self) { hour in
+                    ForEach(Array(stride(from: 0, through: 24, by: twelveHour ? 3 : 2)), id: \.self) { hour in
                         VStack(spacing: 4) {
-                            Text("\(hour)")
+                            Text(Self.hourLabel(hour, twelveHour: twelveHour, every: 2) ?? "")
                                 .font(Theme.mono(12))
                                 .foregroundColor(Theme.mist)
                             Rectangle()
@@ -189,7 +242,7 @@ struct TimeSlider: View {
         return VStack(spacing: 2) {
             // A badge, not bare text: the readout sits on the same line as the
             // hour labels and would otherwise overprint whichever one it passes.
-            Text(accessibilityTimeDescription)
+            Text(Self.clockText(offset: timeOffset, twelveHour: twelveHour))
                 .font(Theme.mono(11, medium: true))
                 .foregroundColor(Theme.onMeridian)
                 .fixedSize()
@@ -200,8 +253,8 @@ struct TimeSlider: View {
                 .fill(Theme.meridian)
                 .frame(width: 1.5, height: 24)
         }
-        .offset(x: x - 25, y: -4)
-        .frame(width: 50, alignment: .center)
+        .offset(x: x - 35, y: -4)
+        .frame(width: 70, alignment: .center)
         .allowsHitTesting(false)
     }
         #else
@@ -220,20 +273,30 @@ struct TimeSlider: View {
         } action: { _, newX in
             guard isScrubbing else { return }
             didMove = true
-            let hours = Double(newX / hourWidth)
-            timeOffset = min(max(hours, 0), 24) * hourInSeconds
+            let hours = min(max(Double(newX / hourWidth), 0), 24)
+            timeOffset = hours * hourInSeconds
+            // One tick per hour crossed, like the detents of a dial.
+            if Int(hours) != scrubbedHour { scrubbedHour = Int(hours) }
         }
+        .sensoryFeedback(.selection, trigger: scrubbedHour) { _, _ in isScrubbing && didMove }
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: snaps)
         .onScrollPhaseChange { _, newPhase in
             switch newPhase {
             case .tracking, .interacting, .decelerating:
-                if !isScrubbing { didMove = false }
+                if !isScrubbing {
+                    didMove = false
+                    scrubbedHour = Int(timeOffset / hourInSeconds)
+                }
                 isScrubbing = true
             case .animating:
                 isScrubbing = false
             case .idle:
                 let wasScrubbing = isScrubbing
                 isScrubbing = false
-                if wasScrubbing && didMove { snapToFiveMinutes() }
+                if wasScrubbing && didMove {
+                    snapToFiveMinutes()
+                    snaps += 1
+                }
             @unknown default:
                 isScrubbing = false
             }
@@ -263,12 +326,15 @@ struct TimeSlider: View {
         }
     }
 
-    private var accessibilityTimeDescription: String {
-        let hour = Int(timeOffset / hourInSeconds)
-        let minute = Int(timeOffset.truncatingRemainder(dividingBy: hourInSeconds) / 60)
-        return String(format: "%02d:%02d", min(hour, 24), minute)
-    }
     #endif
+
+    /// VoiceOver's increment and decrement: to the next quarter hour.
+    private func step(by direction: Int) {
+        let quarter: TimeInterval = 900
+        let current = (timeOffset / quarter)
+        let next = direction > 0 ? current.rounded(.down) + 1 : current.rounded(.up) - 1
+        setOffset(next * quarter)
+    }
 
     private func snapToFiveMinutes() {
         setOffset((timeOffset / 300).rounded() * 300)

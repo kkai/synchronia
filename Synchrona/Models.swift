@@ -26,29 +26,45 @@ struct CityTimeZone: Identifiable, Codable, Equatable {
         TimeZone(identifier: timeZoneIdentifier) ?? TimeZone.current
     }
     
-    var abbreviation: String {
-        timeZone.abbreviation() ?? ""
+    /// The zone's short name at `date`, the instant the card shows.
+    ///
+    /// 1.1 asked for today's abbreviation whatever the strip pointed at, so a
+    /// pin across a DST change still said "CEST", and with most locales Tokyo
+    /// read "GMT+9" instead of "JST". See `TimeZone.shortName(at:)`.
+    func abbreviation(at date: Date) -> String {
+        timeZone.shortName(at: date)
     }
-    
-    func time(for date: Date) -> Date {
-        return date
-    }
-    
+
     func timeString(for date: Date, format: String = "h:mm") -> String {
-        let formatter = DateFormatter()
-        formatter.timeZone = timeZone
-        formatter.dateFormat = format
-        return formatter.string(from: date)
+        DateFormatter.cached(format: format, timeZone: timeZone).string(from: date)
     }
 
     /// Only meaningful on a 12-hour clock; the caller decides whether to show it.
     func amPmString(for date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "a"
-        return formatter.string(from: date)
+        DateFormatter.cached(format: "a", timeZone: timeZone).string(from: date)
     }
     
+    /// One sentence for VoiceOver: "Tokyo, 9:35 PM, tomorrow, night". The
+    /// local row adds "your time zone". 1.1 read the name, an unlabelled
+    /// symbol, the abbreviation, the digits, AM/PM and "+1 DAY" as six stops.
+    func spokenDescription(at date: Date, reference: Date,
+                           referenceTimeZone: TimeZone = .current,
+                           clockStyle: ClockStyle) -> String {
+        var format = clockStyle.timeFormat()
+        if clockStyle.showsMeridiem() { format += " a" }
+        var parts = [cityName, timeString(for: date, format: format)]
+        switch dayOffset(from: reference, for: date, referenceTimeZone: referenceTimeZone) {
+        case 0: break
+        case 1: parts.append("tomorrow")
+        case -1: parts.append("yesterday")
+        case let days where days > 1: parts.append("\(days) days ahead")
+        case let days: parts.append("\(-days) days behind")
+        }
+        parts.append(isDaytime(for: date) ? "day" : "night")
+        if isLocal { parts.append("your time zone") }
+        return parts.joined(separator: ", ")
+    }
+
     func isDaytime(for date: Date) -> Bool {
         var calendar = Calendar.current
         calendar.timeZone = timeZone
@@ -93,6 +109,10 @@ enum TimeSelection: Equatable {
     case pinned(day: Date, offset: TimeInterval)
 }
 
+/// Main-actor isolated: the views, the menu commands and the system
+/// notifications below all touch it, and they all run on the main thread.
+/// Saying so lets the compiler check it rather than trust it.
+@MainActor
 @Observable
 final class TimeZoneStore {
     var cities: [CityTimeZone] = []
@@ -123,8 +143,10 @@ final class TimeZoneStore {
     @ObservationIgnored private let currentTimeZone: () -> TimeZone
     @ObservationIgnored private let clock: () -> Date
     @ObservationIgnored private let calendar: () -> Calendar
-    @ObservationIgnored private var timeZoneObserver: NSObjectProtocol?
-    @ObservationIgnored private var clockObserver: NSObjectProtocol?
+    // Written once in init and read again only in deinit, which is not
+    // isolated; the tokens themselves are only handed back to NotificationCenter.
+    @ObservationIgnored nonisolated(unsafe) private var timeZoneObserver: NSObjectProtocol?
+    @ObservationIgnored nonisolated(unsafe) private var clockObserver: NSObjectProtocol?
 
     init(userDefaults: UserDefaults = .standard,
          arguments: [String] = ProcessInfo.processInfo.arguments,
@@ -158,16 +180,20 @@ final class TimeZoneStore {
         timeZoneObserver = NotificationCenter.default.addObserver(
             forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main
         ) { [weak self] _ in
-            guard let self else { return }
-            self.refreshLocalCity(to: self.currentTimeZone())
-            self.tick()
+            // `queue: .main` runs this on the main thread; the closure type
+            // just cannot say so.
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.refreshLocalCity(to: self.currentTimeZone())
+                self.tick()
+            }
         }
         // The user (or the network) set the clock: re-read it rather than
         // waiting up to a minute for the next tick.
         clockObserver = NotificationCenter.default.addObserver(
             forName: .NSSystemClockDidChange, object: nil, queue: .main
         ) { [weak self] _ in
-            self?.tick()
+            MainActor.assumeIsolated { self?.tick() }
         }
     }
 
@@ -249,7 +275,7 @@ final class TimeZoneStore {
     /// hour and minute rather than adding seconds to midnight. On the day the
     /// clocks change, 1.0's `startOfDay + offset` ran an hour off from the
     /// labels for the rest of the day.
-    static func projectedTime(on day: Date, offset: TimeInterval,
+    nonisolated static func projectedTime(on day: Date, offset: TimeInterval,
                               calendar: Calendar = .current) -> Date {
         let startOfDay = calendar.startOfDay(for: day)
         let totalMinutes = Int((offset / 60).rounded())
@@ -263,6 +289,46 @@ final class TimeZoneStore {
         return calendar.date(bySettingHour: hour, minute: minute, second: 0,
                              of: startOfDay, matchingPolicy: .nextTime)
             ?? startOfDay.addingTimeInterval(offset)
+    }
+
+    /// Whether this city is already a row, so the search list can mark it
+    /// instead of offering it again. 1.1 dropped the second add silently and
+    /// closed the sheet as if it had worked.
+    func hasCity(named name: String, timeZoneIdentifier: String) -> Bool {
+        let id = CityTimeZone(cityName: name, timeZoneIdentifier: timeZoneIdentifier,
+                              isLocal: false).id
+        return cities.contains { $0.id == id }
+    }
+
+    /// The scrubber's value for VoiceOver: "Now, 5:35 PM" while following the
+    /// clock, "5:35 PM, 3 hours ahead of now" once pinned. A pin on another
+    /// day names it: "Saturday 12:00 AM, …".
+    func selectionDescription(clockStyle: ClockStyle) -> String {
+        guard let local = cities.first(where: \.isLocal) else { return "" }
+        let time = projectedTime
+        var format = clockStyle.timeFormat()
+        if clockStyle.showsMeridiem() { format += " a" }
+        if local.dayOffset(from: now, for: time, referenceTimeZone: local.timeZone) != 0 {
+            format = "EEEE " + format
+        }
+        let stamp = local.timeString(for: time, format: format)
+        if isFollowingNow { return "Now, \(stamp)" }
+        guard let relative = Self.relativeDescription(from: now, to: time) else {
+            return "\(stamp), now"
+        }
+        return "\(stamp), \(relative)"
+    }
+
+    /// "3 hours 30 minutes ahead of now", "1 hour behind now"; nil within a
+    /// minute of now.
+    nonisolated static func relativeDescription(from now: Date, to target: Date) -> String? {
+        let minutes = Int((target.timeIntervalSince(now) / 60).rounded())
+        guard minutes != 0 else { return nil }
+        let hours = abs(minutes) / 60, rest = abs(minutes) % 60
+        var parts: [String] = []
+        if hours > 0 { parts.append(hours == 1 ? "1 hour" : "\(hours) hours") }
+        if rest > 0 { parts.append(rest == 1 ? "1 minute" : "\(rest) minutes") }
+        return parts.joined(separator: " ") + (minutes > 0 ? " ahead of now" : " behind now")
     }
 
     /// Adds `city` unless the same city is already in the list.

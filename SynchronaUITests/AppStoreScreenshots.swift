@@ -16,7 +16,7 @@ final class AppStoreScreenshots: XCTestCase {
         app.terminate()
         app.launch()
 
-        let slider = app.scrollViews["timeSlider"]
+        let slider = app.descendants(matching: .any).matching(identifier: "timeSlider").firstMatch
         XCTAssertTrue(slider.waitForExistence(timeout: 5))
         sleep(1)
 
