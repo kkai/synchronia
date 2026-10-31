@@ -6,7 +6,18 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		CC0000000000000000000010 /* SynchronaWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000001 /* SynchronaWidgetsExtension.appex */; platformFilters = (ios, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		CC0000000000000000000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2AC2AAB22E39E3C40085FB58 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CC0000000000000000000005;
+			remoteInfo = SynchronaWidgetsExtension;
+		};
 		AA00000000000000000000A6 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 2AC2AAB22E39E3C40085FB58 /* Project object */;
@@ -23,11 +34,36 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		CC0000000000000000000012 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				CC0000000000000000000010 /* SynchronaWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		2AC2AABA2E39E3C40085FB58 /* Synchrona.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Synchrona.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA00000000000000000000A1 /* SynchronaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SynchronaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AB00000000000000000000B1 /* SynchronaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SynchronaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CC0000000000000000000001 /* SynchronaWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SynchronaWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		CC0000000000000000000013 /* Exceptions for "SynchronaWidgets" folder in "SynchronaWidgetsExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = CC0000000000000000000005 /* SynchronaWidgetsExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		2AC2AABC2E39E3C40085FB58 /* Synchrona */ = {
@@ -43,6 +79,19 @@
 		AB00000000000000000000B2 /* SynchronaTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = SynchronaTests;
+			sourceTree = "<group>";
+		};
+		CC0000000000000000000002 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		CC0000000000000000000003 /* SynchronaWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				CC0000000000000000000013 /* Exceptions for "SynchronaWidgets" folder in "SynchronaWidgetsExtension" target */,
+			);
+			path = SynchronaWidgets;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -69,6 +118,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CC0000000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -76,6 +132,8 @@
 			isa = PBXGroup;
 			children = (
 				2AC2AABC2E39E3C40085FB58 /* Synchrona */,
+				CC0000000000000000000002 /* Shared */,
+				CC0000000000000000000003 /* SynchronaWidgets */,
 				AB00000000000000000000B2 /* SynchronaTests */,
 				AA00000000000000000000A2 /* SynchronaUITests */,
 				2AC2AABB2E39E3C40085FB58 /* Products */,
@@ -88,6 +146,7 @@
 				2AC2AABA2E39E3C40085FB58 /* Synchrona.app */,
 				AA00000000000000000000A1 /* SynchronaUITests.xctest */,
 				AB00000000000000000000B1 /* SynchronaTests.xctest */,
+				CC0000000000000000000001 /* SynchronaWidgetsExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -102,13 +161,16 @@
 				2AC2AAB62E39E3C40085FB58 /* Sources */,
 				2AC2AAB72E39E3C40085FB58 /* Frameworks */,
 				2AC2AAB82E39E3C40085FB58 /* Resources */,
+				CC0000000000000000000012 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				CC0000000000000000000014 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				2AC2AABC2E39E3C40085FB58 /* Synchrona */,
+				CC0000000000000000000002 /* Shared */,
 			);
 			name = Synchrona;
 			packageProductDependencies = (
@@ -161,6 +223,29 @@
 			productReference = AB00000000000000000000B1 /* SynchronaTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		CC0000000000000000000005 /* SynchronaWidgetsExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CC0000000000000000000009 /* Build configuration list for PBXNativeTarget "SynchronaWidgetsExtension" */;
+			buildPhases = (
+				CC0000000000000000000007 /* Sources */,
+				CC0000000000000000000006 /* Frameworks */,
+				CC0000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				CC0000000000000000000003 /* SynchronaWidgets */,
+				CC0000000000000000000002 /* Shared */,
+			);
+			name = SynchronaWidgetsExtension;
+			packageProductDependencies = (
+			);
+			productName = SynchronaWidgetsExtension;
+			productReference = CC0000000000000000000001 /* SynchronaWidgetsExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -182,6 +267,9 @@
 						CreatedOnToolsVersion = 16.4;
 						TestTargetID = 2AC2AAB92E39E3C40085FB58;
 					};
+					CC0000000000000000000005 = {
+						CreatedOnToolsVersion = 16.4;
+					};
 				};
 			};
 			buildConfigurationList = 2AC2AAB52E39E3C40085FB58 /* Build configuration list for PBXProject "Synchrona" */;
@@ -201,12 +289,20 @@
 				2AC2AAB92E39E3C40085FB58 /* Synchrona */,
 				AA00000000000000000000A5 /* SynchronaUITests */,
 				AB00000000000000000000B5 /* SynchronaTests */,
+				CC0000000000000000000005 /* SynchronaWidgetsExtension */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		2AC2AAB82E39E3C40085FB58 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CC0000000000000000000008 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -237,6 +333,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CC0000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -249,6 +352,14 @@
 			isa = PBXTargetDependency;
 			target = 2AC2AAB92E39E3C40085FB58 /* Synchrona */;
 			targetProxy = AB00000000000000000000B6 /* PBXContainerItemProxy */;
+		};
+		CC0000000000000000000014 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilters = (
+				ios,
+			);
+			target = CC0000000000000000000005 /* SynchronaWidgetsExtension */;
+			targetProxy = CC0000000000000000000011 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -375,6 +486,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Synchrona/Synchrona.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Synchrona/Synchrona-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Synchrona/Synchrona-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 8H42EZRCCP;
@@ -415,6 +528,8 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Synchrona/Synchrona.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Synchrona/Synchrona-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Synchrona/Synchrona-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 8H42EZRCCP;
@@ -535,6 +650,66 @@
 			};
 			name = Release;
 		};
+		CC000000000000000000000A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SynchronaWidgets/SynchronaWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 8H42EZRCCP;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SynchronaWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Synchrona;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = de.kaikunze.Synchrona.SynchronaWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		CC000000000000000000000B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = SynchronaWidgets/SynchronaWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 8H42EZRCCP;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = SynchronaWidgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Synchrona;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = de.kaikunze.Synchrona.SynchronaWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -570,6 +745,15 @@
 			buildConfigurations = (
 				AB00000000000000000000B8 /* Debug */,
 				AB00000000000000000000B9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CC0000000000000000000009 /* Build configuration list for PBXNativeTarget "SynchronaWidgetsExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CC000000000000000000000A /* Debug */,
+				CC000000000000000000000B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

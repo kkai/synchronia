@@ -35,13 +35,3 @@ enum TimeSnapshot {
         .joined(separator: " = ")
     }
 }
-
-extension CityTimeZone {
-    /// A place to name in shared text. The local row is titled with the zone's
-    /// long name ("Central European Time"), which reads badly in a sentence of
-    /// cities; its identifier's city ("Berlin") is what people say.
-    var placeName: String {
-        guard isLocal, let last = timeZoneIdentifier.split(separator: "/").last else { return cityName }
-        return last.replacingOccurrences(of: "_", with: " ")
-    }
-}
