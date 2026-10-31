@@ -9,8 +9,8 @@ build are UPLOADED. Remaining steps are in section 3 and 5 only.
   `de.kaikunze.infina`); I patched its bundle ID to `de.kaikunze.Synchrona`
   via the API before any build was uploaded.
 - The record has FOUR platform versions, all 1.0: macOS, iOS, tvOS,
-  visionOS. The app cannot ship tvOS (not in SUPPORTED_PLATFORMS) and
-  visionOS lacks a layered icon; consider deleting those versions in ASC.
+  visionOS. The app cannot ship tvOS, and from 1.2 visionOS is gone from
+  `SUPPORTED_PLATFORMS` too; delete the tvOS and visionOS 1.0 versions in ASC.
 - **AppShip gotcha**: its version lookup takes the first version returned,
   which is the macOS one on this record. The macOS localization received the
   same description/promo/keywords (harmless, it needs them anyway), but for
@@ -207,9 +207,12 @@ on macOS and `altool --validate-app` passes with no errors.
 
 ---
 
-# 1.1 (build 3), iOS and macOS: staged 2026-09-26, NOT submitted
+# 1.1 (build 3), iOS and macOS: LIVE (checked in ASC 2026-10-23)
 
-Both versions are `READY_FOR_REVIEW` with release type `MANUAL`. Each has a
+Staged 2026-09-26 and since released on both platforms. The notes below are
+how it was staged, kept for the ids and the procedure.
+
+Both versions were `READY_FOR_REVIEW` with release type `MANUAL`. Each has a
 review submission with its version as the item. **The only step left is the
 submit call below, once per platform.** It is outward-facing: Apple starts
 reviewing.
@@ -256,3 +259,68 @@ and the iOS screenshots with AppShip `screenshots --platform IOS --replace`
 from `studio/appstoreconnect/screenshots/synchrona-1.1/`. Those were captured by
 the `AppStoreScreenshots` UI test on iPhone 11 Pro Max and iPad Pro 12.9" (6th
 gen), iOS 18.5, once per appearance.
+
+---
+
+# 1.2 (build 5), iOS and macOS: built on branch `release-1.2` 2026-10-31, NOT in ASC
+
+Branch `release-1.2` (from `release-1.1.1`, which holds the "follow now" fix
+as 1.1.1 build 4). Nothing is uploaded, no ASC version exists.
+
+## What 1.2 changes
+
+- Widgets (iOS): small (your time over one chosen city), medium (your time and
+  three cities), Lock Screen rectangular/inline/circular (one city). New
+  extension target `SynchronaWidgetsExtension`, bundle id
+  `de.kaikunze.Synchrona.SynchronaWidgets`.
+- App Group `group.de.kaikunze.Synchrona` (iOS app + widget). The city list
+  and clock style are copied once from the 1.1 defaults into the group suite.
+- Share the selected time as text (iOS share button; Mac toolbar Share, File >
+  Share Times, Edit > Copy Times Shift-Cmd-C, plain Cmd-C).
+- Mac: optional menu bar item (Settings > Menu Bar, off by default); Move
+  Up/Down (Opt-Cmd-Up/Down) and drag to reorder.
+- Zone abbreviations for the moment shown, with letters where locales give
+  "GMT+9" (JST, CET, IST, KST ...). Strip labels follow the 12/24-hour setting.
+- Search marks cities already in the list; `.searchable` on iOS.
+- Accessibility: Dynamic Type on all text, stacked cards at accessibility
+  sizes, the strip as one adjustable VoiceOver element, one sentence per card.
+  Haptic ticks while scrubbing.
+- iPad: card content capped at 820 pt. iOS minimum lowered to 18.0. visionOS
+  dropped from the target.
+
+## Before uploading (Kai)
+
+1. Developer portal: register the App Group `group.de.kaikunze.Synchrona`,
+   enable it on `de.kaikunze.Synchrona`, and create the widget App ID
+   `de.kaikunze.Synchrona.SynchronaWidgets` with the same group. Automatic
+   signing with `-allowProvisioningUpdates` should do this on the first
+   device or archive build; check the portal afterwards. The Mac build uses
+   no App Group.
+2. Run on a device: widgets in the gallery, a widget after editing cities in
+   the app, the 1.1 → 1.2 migration over an installed 1.1 (the cities must
+   survive), haptics while scrubbing.
+3. Screenshots: the main screen changed little; a widget screenshot is new
+   material for the listing. Re-run `AppStoreScreenshots` if wanted.
+4. ASC: create version 1.2 for iOS and macOS (AppShip `--platform IOS|MAC_OS`;
+   mind the platform gotcha above).
+
+## What's New (draft)
+
+iOS:
+
+```
+Widgets for your Home Screen and Lock Screen.
+Share the selected time in all your cities as text.
+Larger text sizes and VoiceOver now work across the app.
+Zone names like JST and CET show for the time you pick.
+```
+
+macOS:
+
+```
+Show your time and one city in the menu bar (Settings).
+Copy or share the selected time in all your cities.
+Reorder cities with Move Up and Move Down, or by dragging.
+Zone names like JST and CET show for the time you pick.
+```
+
