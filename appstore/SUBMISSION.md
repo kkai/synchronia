@@ -262,11 +262,25 @@ gen), iOS 18.5, once per appearance.
 
 ---
 
-# 1.2 (build 5), iOS and macOS: built on branch `release-1.2` 2026-10-31, NOT in ASC
+# 1.2 (build 5), iOS and macOS: branch `release-1.2`
+
+State on 2026-10-31: **versions created in ASC, not submitted.**
+
+| Platform | 1.2 version id | Build 5 |
+|---|---|---|
+| iOS | `9076499c-8b69-4da1-b7b2-9d66f36c7c06` | **not built**: archive needs the App Group in the portal (below) |
+| macOS | `a804e0ca-de68-4b6e-9f34-7aec0a344f26` | `df1c7a18-a413-4efd-8fbd-d1a590edeacd`, uploaded 2026-10-31 |
+
+What's New and description set on both from `en-US/whats_new*.txt` and
+`en-US/description*.txt`; keywords, promo text and screenshots carried over
+from 1.1. Release type MANUAL, as for 1.1. The iOS archive failed with
+"Provisioning profile ... doesn't include the App Groups capability" and an
+authentication error: the API key cannot create the App Group, and the ASC API
+has no endpoint for app group identifiers. The macOS build uses no App Group.
+Archive script: `build/1.2-5/archive.sh` (ignored).
 
 Branch `release-1.2` (from `release-1.1.1`, which holds the "follow now" fix
-as 1.1.1 build 4). Nothing is uploaded, no ASC version exists.
-
+as 1.1.1 build 4). 
 ## What 1.2 changes
 
 - Widgets (iOS): small (your time over one chosen city), medium (your time and

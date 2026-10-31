@@ -1,9 +1,7 @@
-Version 1.1
+Version 1.2
 
-- Synchrona now has a light mode and follows your iPhone or iPad appearance.
-- Times follow your region's 12- or 24-hour clock. You can choose either one in Settings, behind the gear at the top.
-- You can add any time zone, not only the 20 listed cities. Search for Honolulu or Lisbon and it is there.
-- Hold a card and drag it to reorder your cities. Swipe left to remove one.
-- Fixed: on the last day of a month, a city already on tomorrow could show -30 DAY. It now shows +1 DAY.
-- Fixed: on the two days a year the clocks change, the slider was an hour off.
-- Fixed: after a trip, the blue row still showed the time zone where you first opened the app. It now follows your device.
+- Fixed: the clocks now show the current minute and keep up. Before, they stopped at the full hour.
+- Widgets for your Home Screen and Lock Screen.
+- Share the time you picked in all your cities as text. Tap Now to go back to the current time.
+- Larger text sizes and VoiceOver work across the app, and your own row shows your city's name.
+- Zone names like JST and CET match the time you pick.
