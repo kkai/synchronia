@@ -132,4 +132,28 @@ struct StoreTests {
         #expect(store.cities.last?.timeZoneIdentifier == "America/Los_Angeles")
         #expect(makeStore(in: "America/Los_Angeles").cities.map(\.id) == store.cities.map(\.id))
     }
+
+    @Test("Mac Move Up and Move Down shift the selected row and stop at the ends")
+    func moveSelection() {
+        let store = makeStore()
+        [newYork, tokyo, london].forEach(store.addCity)   // local, NY, Tokyo, London
+        store.selectedCityID = tokyo.id
+        store.moveSelectedCity(by: -1)
+        #expect(store.cities.map(\.cityName).suffix(3) == ["Tokyo", "New York", "London"])
+        store.moveSelectedCity(by: 1)
+        store.moveSelectedCity(by: 1)
+        #expect(store.cities.last?.cityName == "Tokyo")
+        #expect(!store.canMoveSelection(by: 1))
+        #expect(makeStore().cities.last?.cityName == "Tokyo", "the order is saved")
+    }
+
+    @Test("a drop moves a row to the target's place")
+    func dropMoves() {
+        let store = makeStore()
+        [newYork, tokyo, london].forEach(store.addCity)
+        store.moveCity(withID: london.id, onto: newYork.id)
+        #expect(store.cities.map(\.cityName).suffix(3) == ["London", "New York", "Tokyo"])
+        store.moveCity(withID: london.id, onto: tokyo.id)
+        #expect(store.cities.map(\.cityName).suffix(3) == ["New York", "Tokyo", "London"])
+    }
 }

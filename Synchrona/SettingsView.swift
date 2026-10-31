@@ -43,6 +43,12 @@ enum ClockStyle: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The stored choice, for code that is not a view (menu commands).
+    static var current: ClockStyle {
+        UserDefaults.synchrona.string(forKey: Preference.clockStyle)
+            .flatMap(ClockStyle.init(rawValue:)) ?? .system
+    }
+
     /// Whether an AM/PM label is needed alongside the time.
     func showsMeridiem(locale: Locale = .current) -> Bool {
         timeFormat(locale: locale).contains("h")
