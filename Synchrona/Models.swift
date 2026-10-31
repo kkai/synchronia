@@ -331,6 +331,11 @@ final class TimeZoneStore {
         return parts.joined(separator: " ") + (minutes > 0 ? " ahead of now" : " behind now")
     }
 
+    /// The selected moment across every city, as text to share or copy.
+    func snapshotText(clockStyle: ClockStyle) -> String {
+        TimeSnapshot.text(for: cities, at: projectedTime, now: now, clockStyle: clockStyle)
+    }
+
     /// Adds `city` unless the same city is already in the list.
     func addCity(_ city: CityTimeZone) {
         guard !cities.contains(where: { $0.id == city.id }) else { return }
@@ -362,6 +367,30 @@ final class TimeZoneStore {
         saveCities()
     }
     
+    /// Moves the selected row one place up (`-1`) or down (`+1`): the Mac's
+    /// Move Up and Move Down, which have no List to drag in.
+    func moveSelectedCity(by delta: Int) {
+        guard canMoveSelection(by: delta),
+              let id = selectedCityID,
+              let index = cities.firstIndex(where: { $0.id == id }) else { return }
+        // `moveCities` takes a pre-move destination, so moving down skips one.
+        moveCities(from: IndexSet(integer: index), to: delta > 0 ? index + 2 : index - 1)
+    }
+
+    func canMoveSelection(by delta: Int) -> Bool {
+        guard let id = selectedCityID,
+              let index = cities.firstIndex(where: { $0.id == id }) else { return false }
+        return cities.indices.contains(index + delta)
+    }
+
+    /// Moves the row with `id` to where `target` is now: a drop on the Mac.
+    func moveCity(withID id: CityTimeZone.ID, onto target: CityTimeZone.ID) {
+        guard id != target,
+              let from = cities.firstIndex(where: { $0.id == id }),
+              let to = cities.firstIndex(where: { $0.id == target }) else { return }
+        moveCities(from: IndexSet(integer: from), to: to > from ? to + 1 : to)
+    }
+
     /// Points the local row at `zone`, adding it if there is none.
     ///
     /// 1.0 saved the local city once, on first launch, and never looked again:

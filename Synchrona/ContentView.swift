@@ -50,7 +50,18 @@ struct ContentView: View {
         #endif
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 320)
+        // Plain ⌘C copies the times whenever no text field has the focus;
+        // Edit ▸ Copy Times (⇧⌘C) works from anywhere.
+        .onCopyCommand {
+            [NSItemProvider(object: store.snapshotText(clockStyle: clockStyle) as NSString)]
+        }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                ShareLink(item: store.snapshotText(clockStyle: clockStyle)) {
+                    Label("Share Times", systemImage: "square.and.arrow.up")
+                }
+                .help("Share the selected time in every city")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     store.isPresentingCitySearch = true
@@ -100,6 +111,16 @@ struct ContentView: View {
                         // Move Up/Down will act on.
                         .accessibilityAddTraits(store.selectedCityID == city.id
                                                 ? [.isButton, .isSelected] : .isButton)
+                        // Drag a row onto another to take its place; Edit ▸
+                        // Move Up/Down (⌥⌘↑/↓) does the same from the keyboard.
+                        .draggable(city.id)
+                        .dropDestination(for: String.self) { ids, _ in
+                            guard let id = ids.first else { return false }
+                            withAnimation(.easeOut(duration: 0.2)) {
+                                store.moveCity(withID: id, onto: city.id)
+                            }
+                            return true
+                        }
                         .overlay(alignment: .leading) {
                             if store.selectedCityID == city.id {
                                 Rectangle()
@@ -139,6 +160,19 @@ struct ContentView: View {
         )
         .contentShape(Rectangle())
         .contextMenu {
+            #if os(macOS)
+            Button("Move Up") {
+                store.selectedCityID = city.id
+                store.moveSelectedCity(by: -1)
+            }
+            .disabled(store.cities.first?.id == city.id)
+            Button("Move Down") {
+                store.selectedCityID = city.id
+                store.moveSelectedCity(by: 1)
+            }
+            .disabled(store.cities.last?.id == city.id)
+            if !city.isLocal { Divider() }
+            #endif
             if !city.isLocal {
                 Button("Remove", role: .destructive) {
                     store.removeCity(city)
@@ -158,6 +192,18 @@ struct ContentView: View {
                 .foregroundColor(Theme.paper)
 
             Spacer()
+
+            ShareLink(item: store.snapshotText(clockStyle: clockStyle),
+                      preview: SharePreview("Times in your cities")) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.title2.weight(.light))
+                    .foregroundColor(Theme.paper)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Share Times")
+            .accessibilityHint("Shares the selected time in every city as text")
+            .accessibilityIdentifier("shareTimes")
 
             Button(action: { store.isPresentingSettings = true }) {
                 Image(systemName: "gearshape")

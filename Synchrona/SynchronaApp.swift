@@ -98,8 +98,23 @@ struct SynchronaCommands: Commands {
             .keyboardShortcut("n", modifiers: .command)
         }
 
+        CommandGroup(after: .newItem) {
+            ShareLink(item: store.snapshotText(clockStyle: .current)) {
+                Text("Share Times…")
+            }
+        }
+
         CommandGroup(after: .pasteboard) {
             Divider()
+            // ⇧⌘C so the search field keeps ⌘C; the window answers plain ⌘C
+            // itself when no field has the focus (`onCopyCommand`).
+            Button("Copy Times") {
+                let pasteboard = NSPasteboard.general
+                pasteboard.clearContents()
+                pasteboard.setString(store.snapshotText(clockStyle: .current), forType: .string)
+            }
+            .keyboardShortcut("c", modifiers: [.command, .shift])
+            .disabled(store.isPresentingCitySearch)
             // ⌘⌫, not bare Delete. AppKit offers a key to the menu bar's key
             // equivalents before the focused text field sees it, so a bare
             // Delete here took Backspace away from the Add City search field
@@ -108,6 +123,12 @@ struct SynchronaCommands: Commands {
             Button("Remove City") { store.removeSelectedCity() }
                 .keyboardShortcut(.delete, modifiers: .command)
                 .disabled(!store.canRemoveSelection || store.isPresentingCitySearch)
+            Button("Move Up") { store.moveSelectedCity(by: -1) }
+                .keyboardShortcut(.upArrow, modifiers: [.command, .option])
+                .disabled(!store.canMoveSelection(by: -1) || store.isPresentingCitySearch)
+            Button("Move Down") { store.moveSelectedCity(by: 1) }
+                .keyboardShortcut(.downArrow, modifiers: [.command, .option])
+                .disabled(!store.canMoveSelection(by: 1) || store.isPresentingCitySearch)
         }
 
         CommandGroup(before: .toolbar) {
