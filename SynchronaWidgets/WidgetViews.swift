@@ -107,6 +107,71 @@ private struct LedgerRow: View {
     }
 }
 
+/// A ledger row cut down for four-to-a-column layouts: name and sun or
+/// moon on the left, the time on the right. The zone name is left out; at
+/// this height it would be unreadable.
+private struct CompactRow: View {
+    let reading: Reading
+    var timeSize: CGFloat = 20
+
+    private var isLocal: Bool { reading.city.isLocal }
+    private var primary: Color { isLocal ? Theme.onMeridian : Theme.paper }
+    private var secondary: Color { isLocal ? Theme.onMeridian.opacity(0.7) : Theme.mist }
+    private var accent: Color { isLocal ? Theme.onMeridian : Theme.solar }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 4) {
+            Text(reading.city.placeName)
+                .font(Theme.medium(12, relativeTo: .caption))
+                .foregroundColor(primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Image(systemName: reading.isDaytime ? "sun.max.fill" : "moon.fill")
+                .font(.system(size: 9))
+                .foregroundColor(reading.isDaytime ? accent : (isLocal ? secondary : Theme.lunar))
+            Spacer(minLength: 4)
+            if reading.dayOffset != 0 {
+                Text(reading.dayOffset > 0 ? "+\(reading.dayOffset)" : "\(reading.dayOffset)")
+                    .font(Theme.mono(9, medium: true, relativeTo: .caption2))
+                    .foregroundColor(accent)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(reading.time)
+                    .font(Theme.display(timeSize, relativeTo: .title3))
+                    .foregroundColor(primary)
+                    .monospacedDigit()
+                    .widgetAccentable()
+                if let meridiem = reading.meridiem {
+                    Text(meridiem)
+                        .font(Theme.mono(8, relativeTo: .caption2))
+                        .foregroundColor(secondary)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .layoutPriority(1)
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(isLocal ? Theme.meridian : Theme.panel)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(reading.spoken)
+    }
+}
+
+/// "Add cities in Synchrona", filling the space a row would take.
+private struct EmptyListHint: View {
+    var text = "Add cities in Synchrona"
+    var body: some View {
+        Text(text)
+            .font(Theme.book(12, relativeTo: .caption))
+            .foregroundColor(Theme.mist)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.panel)
+    }
+}
+
 struct ChosenCityView: View {
     let entry: ClockEntry
     @Environment(\.widgetFamily) private var family
@@ -124,19 +189,13 @@ struct ChosenCityView: View {
         Reading(city: city, date: entry.date, reference: entry.date, style: entry.clockStyle)
     }
 
-    /// Your time over the chosen city, one block each, a 1pt seam between.
+    /// Your time and three cities, the chosen one first, a 1pt seam between.
     private var small: some View {
-        VStack(spacing: 1) {
-            LedgerRow(reading: reading(entry.local), timeSize: 30, stacked: true)
-            if let city = entry.city {
-                LedgerRow(reading: reading(city), timeSize: 30, stacked: true)
-            } else {
-                Text("Add a city in Synchrona")
-                    .font(Theme.book(12, relativeTo: .caption))
-                    .foregroundColor(Theme.mist)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Theme.panel)
+        let cities = [entry.local] + entry.cities.prefix(3)
+        return VStack(spacing: 1) {
+            ForEach(cities) { CompactRow(reading: reading($0)) }
+            if entry.cities.isEmpty {
+                EmptyListHint(text: "Add a city in Synchrona")
             }
         }
         .containerBackground(for: .widget) { Theme.abyss }
@@ -207,24 +266,49 @@ struct ChosenCityView: View {
 
 struct CityListView: View {
     let entry: ClockEntry
+    @Environment(\.widgetFamily) private var family
+
+    /// Your time first, then the list, eight at most.
+    private var cities: [CityTimeZone] { [entry.local] + entry.cities.prefix(7) }
+
+    private func reading(_ city: CityTimeZone) -> Reading {
+        Reading(city: city, date: entry.date, reference: entry.date, style: entry.clockStyle)
+    }
 
     var body: some View {
-        let cities = [entry.local] + entry.cities.prefix(3)
-        VStack(spacing: 1) {
-            ForEach(cities) { city in
-                LedgerRow(reading: Reading(city: city, date: entry.date, reference: entry.date,
-                                           style: entry.clockStyle),
-                          timeSize: cities.count > 3 ? 24 : 30)
-            }
+        Group {
             if entry.cities.isEmpty {
-                Text("Add cities in Synchrona")
-                    .font(Theme.book(12, relativeTo: .caption))
-                    .foregroundColor(Theme.mist)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Theme.panel)
+                VStack(spacing: 1) {
+                    LedgerRow(reading: reading(entry.local), timeSize: 30)
+                    EmptyListHint()
+                }
+            } else if family == .systemLarge {
+                // Full rows, zone names included, up to eight.
+                VStack(spacing: 1) {
+                    ForEach(cities) { LedgerRow(reading: reading($0), timeSize: cities.count > 6 ? 24 : 28) }
+                    if cities.count < 8 { Spacer(minLength: 0).frame(maxHeight: .infinity) }
+                }
+            } else if cities.count <= 4 {
+                // Up to four fit the full-width rows of 1.2's first cut.
+                VStack(spacing: 1) {
+                    ForEach(cities) { LedgerRow(reading: reading($0), timeSize: cities.count > 3 ? 24 : 30) }
+                }
+            } else {
+                // Five to eight: two columns of four, read down then across.
+                HStack(spacing: 1) {
+                    column(Array(cities.prefix(4)))
+                    column(Array(cities.dropFirst(4)))
+                }
             }
         }
         .containerBackground(for: .widget) { Theme.abyss }
+    }
+
+    private func column(_ cities: [CityTimeZone]) -> some View {
+        VStack(spacing: 1) {
+            ForEach(cities) { CompactRow(reading: reading($0)) }
+            ForEach(cities.count..<4, id: \.self) { _ in Theme.panel }
+        }
     }
 }
 
@@ -235,6 +319,12 @@ struct CityListView: View {
 }
 
 #Preview("Medium", as: .systemMedium) {
+    CityListWidget()
+} timeline: {
+    ClockEntry.placeholder
+}
+
+#Preview("Large", as: .systemLarge) {
     CityListWidget()
 } timeline: {
     ClockEntry.placeholder
