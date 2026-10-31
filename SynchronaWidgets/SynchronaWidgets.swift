@@ -15,7 +15,7 @@ struct SynchronaWidgets: WidgetBundle {
     }
 }
 
-/// Small: your time over one chosen city. Lock Screen: the chosen city.
+/// Small: your time and three cities, the chosen one first. Lock Screen: the chosen city.
 struct ChosenCityWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "ChosenCity", intent: SelectCityIntent.self,
@@ -23,21 +23,21 @@ struct ChosenCityWidget: Widget {
             ChosenCityView(entry: entry)
         }
         .configurationDisplayName("City")
-        .description("Your time and one of your cities.")
+        .description("Your time and three of your cities. Pick which comes first.")
         .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryInline, .accessoryCircular])
         .contentMarginsDisabled()
     }
 }
 
-/// Medium: your time and up to three of your cities.
+/// Medium: your time and up to seven cities in two columns. Large: the same eight as full rows.
 struct CityListWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "CityList", provider: CityListProvider()) { entry in
             CityListView(entry: entry)
         }
         .configurationDisplayName("Cities")
-        .description("Your time and the first three cities in your list.")
-        .supportedFamilies([.systemMedium])
+        .description("Your time and up to seven cities from your list.")
+        .supportedFamilies([.systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }
 }

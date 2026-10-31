@@ -32,9 +32,10 @@ struct ClockEntry: TimelineEntry {
     static let placeholder = ClockEntry(
         date: .now,
         local: CityTimeZone(cityName: "Berlin", timeZoneIdentifier: "Europe/Berlin", isLocal: true),
-        cities: [CityTimeZone(cityName: "Tokyo", timeZoneIdentifier: "Asia/Tokyo", isLocal: false),
-                 CityTimeZone(cityName: "New York", timeZoneIdentifier: "America/New_York", isLocal: false),
-                 CityTimeZone(cityName: "London", timeZoneIdentifier: "Europe/London", isLocal: false)],
+        cities: [("Tokyo", "Asia/Tokyo"), ("New York", "America/New_York"), ("London", "Europe/London"),
+                 ("Sydney", "Australia/Sydney"), ("San Francisco", "America/Los_Angeles"),
+                 ("Dubai", "Asia/Dubai"), ("Singapore", "Asia/Singapore")]
+            .map { CityTimeZone(cityName: $0.0, timeZoneIdentifier: $0.1, isLocal: false) },
         clockStyle: .system)
 }
 
