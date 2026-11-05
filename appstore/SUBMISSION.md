@@ -348,3 +348,9 @@ Reorder cities with Move Up and Move Down, or by dragging.
 Zone names like JST and CET show for the time you pick.
 ```
 
+
+## 1.2 released 2026-11-06
+
+Both 1.2 versions (iOS build 6, macOS build 5) were approved and released
+through `POST appStoreVersionReleaseRequests`; both READY_FOR_SALE the same
+hour. Next: 1.3 (Mac widgets, ROADMAP.md).
