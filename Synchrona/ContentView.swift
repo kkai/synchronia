@@ -13,10 +13,53 @@ struct ContentView: View {
     @Environment(TimeZoneStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
+    #if !os(macOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// Layout readings only: the store keeps everything that must survive
+    /// iPhone Duo opening, closing or turning (cities, the scrubbed time).
+    @State private var windowSize: CGSize = .zero
+    @State private var fold: DisplayFold?
+    @State private var barsAreVertical = false
+    #endif
+
+    private var layout: LedgerLayout {
+        #if os(macOS)
+        .ledger
+        #else
+        LedgerLayout.resolve(isRegularWidth: horizontalSizeClass == .regular, size: windowSize)
+        #endif
+    }
 
     var body: some View {
+        #if os(macOS)
+        main
+        #else
+        // The stack exists for its toolbar: where the system draws vertical
+        // bars (iPhone Duo's outer display, its inner display in landscape),
+        // Share, Settings and Add move into that strip; elsewhere the bar is
+        // hidden and the header keeps them, as in 1.3.
+        NavigationStack {
+            main
+                .toolbar {
+                    if barsAreVertical {
+                        ToolbarItemGroup(placement: .primaryAction) {
+                            shareButton
+                            settingsButton
+                            addButton
+                        }
+                    }
+                }
+                .toolbar(barsAreVertical ? .automatic : .hidden, for: .navigationBar)
+                .background { VerticalBarsProbe(isVertical: $barsAreVertical) }
+        }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
+        .onDisplayFoldChange { fold = $0 }
+        #endif
+    }
+
+    private var main: some View {
         @Bindable var store = store
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             // The Mac window already has a title bar saying "Synchrona"; a
             // wordmark one row below it made the window say its own name twice.
             // On iOS there is no title bar, so the wordmark is the only thing
@@ -25,18 +68,27 @@ struct ContentView: View {
             header
             #endif
 
+            #if os(macOS)
             cityList
+            #else
+            if layout == .planner {
+                PlannerView(fold: fold)
+            } else {
+                cityList
+            }
 
-            #if !os(macOS)
-            SelectionBar()
+            SelectionBar(isPlanner: layout == .planner)
             #endif
 
-            TimeSlider(timeOffset: $store.timeOffset,
-                       accessibilityValue: store.selectionDescription(clockStyle: clockStyle))
-                // The strip is a fixed 80pt band; its numerals may grow a
-                // little, but the value is spoken, and the cards carry the
-                // large text.
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            // In the planner the grid is the scrubber.
+            if layout != .planner {
+                TimeSlider(timeOffset: $store.timeOffset,
+                           accessibilityValue: store.selectionDescription(clockStyle: clockStyle))
+                    // The strip is a fixed 80pt band; its numerals may grow a
+                    // little, but the value is spoken, and the cards carry the
+                    // large text.
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            }
         }
         .background(Theme.abyss)
         .sheet(isPresented: $store.isPresentingCitySearch) {
@@ -145,7 +197,8 @@ struct ContentView: View {
         TimeZoneCard(
             city: city,
             time: store.projectedTime,
-            referenceTime: store.now
+            referenceTime: store.now,
+            showsDayBand: layout == .bands
         )
         .contentShape(Rectangle())
         .contextMenu {
@@ -183,36 +236,11 @@ struct ContentView: View {
 
             Spacer()
 
-            // No custom preview: the sheet's header then shows the text
-            // itself, so people see what they are about to send.
-            ShareLink(item: store.snapshotText(clockStyle: clockStyle)) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.title2.weight(.light))
-                    .foregroundColor(Theme.paper)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+            if !barsAreVertical {
+                shareButton
+                settingsButton
+                addButton
             }
-            .accessibilityLabel("Share Times")
-            .accessibilityHint("Shares the selected time in every city as text")
-            .accessibilityIdentifier("shareTimes")
-
-            Button(action: { store.isPresentingSettings = true }) {
-                Image(systemName: "gearshape")
-                    .font(.title2.weight(.light))
-                    .foregroundColor(Theme.paper)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Settings")
-
-            Button(action: { store.isPresentingCitySearch = true }) {
-                Image(systemName: "plus")
-                    .font(.title2.weight(.light))
-                    .foregroundColor(Theme.paper)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Add City")
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 15)
@@ -222,6 +250,43 @@ struct ContentView: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .background(Theme.abyss)
         .frame(maxWidth: .infinity)
+    }
+
+    // No custom preview: the sheet's header then shows the text itself, so
+    // people see what they are about to send.
+    private var shareButton: some View {
+        ShareLink(item: store.snapshotText(clockStyle: clockStyle)) {
+            Image(systemName: "square.and.arrow.up")
+                .font(.title2.weight(.light))
+                .foregroundColor(Theme.paper)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Share Times")
+        .accessibilityHint("Shares the selected time in every city as text")
+        .accessibilityIdentifier("shareTimes")
+    }
+
+    private var settingsButton: some View {
+        Button(action: { store.isPresentingSettings = true }) {
+            Image(systemName: "gearshape")
+                .font(.title2.weight(.light))
+                .foregroundColor(Theme.paper)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Settings")
+    }
+
+    private var addButton: some View {
+        Button(action: { store.isPresentingCitySearch = true }) {
+            Image(systemName: "plus")
+                .font(.title2.weight(.light))
+                .foregroundColor(Theme.paper)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel("Add City")
     }
     #endif
 }
@@ -236,6 +301,8 @@ private struct SelectionBar: View {
     @Environment(TimeZoneStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
+    /// In the planner the strip is gone; say how to scrub instead.
+    var isPlanner = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -272,8 +339,9 @@ private struct SelectionBar: View {
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 20)
-        .frame(maxWidth: 820)
+        .frame(maxWidth: isPlanner ? .infinity : 820)
         .frame(maxWidth: .infinity)
+        .padding(.vertical, isPlanner ? 8 : 0)
         .background(Theme.abyss)
         .sensoryFeedback(.selection, trigger: store.isFollowingNow) { _, following in following }
     }
@@ -287,6 +355,9 @@ private struct SelectionBar: View {
         if clockStyle.showsMeridiem() { format += " a" }
         if local.dayOffset(from: store.now, for: time) != 0 { format = "EEE " + format }
         let stamp = local.timeString(for: time, format: format)
+        if isPlanner && store.isFollowingNow {
+            return "Drag across the bands to scrub · \(stamp) your time"
+        }
         return store.isFollowingNow ? "Now · \(stamp) your time" : "Pinned · \(stamp) your time"
     }
 }

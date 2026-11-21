@@ -1,7 +1,6 @@
-Version 1.2
+Version 1.4
 
-- Fixed: the clocks now show the current minute and keep up. Before, they stopped at the full hour.
-- Widgets for your Home Screen and Lock Screen.
-- Share the time you picked in all your cities as text. Tap Now to go back to the current time.
-- Larger text sizes and VoiceOver work across the app, and your own row shows your city's name.
-- Zone names like JST and CET match the time you pick.
+- Made for iPhone Duo. Open it and every city gets a band showing its whole day, from night through dawn and noon to dusk, with a mark at its current time. You see who is asleep without doing the maths.
+- Hold the open iPhone Duo sideways for the planner: all your cities' days side by side along your own 24 hours, with one line through them at the time you pick. Drag anywhere across the bands to move it.
+- Half folded on a table, the cities stay above the fold and the time strip sits below, under your thumb.
+- On iPad, the same bands in portrait and the planner in landscape.

@@ -4,6 +4,9 @@ struct TimeZoneCard: View {
     let city: CityTimeZone
     let time: Date
     let referenceTime: Date
+    /// The city's own 24 hours under the name and time, with a cursor at its
+    /// time (`LedgerLayout.bands`: iPad and iPhone Duo's inner display).
+    var showsDayBand = false
 
     @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -21,21 +24,11 @@ struct TimeZoneCard: View {
     private var accent: Color { city.isLocal ? Theme.onMeridian : Theme.solar }
 
     var body: some View {
-        Group {
-            // At accessibility sizes the digits alone can fill the width, so
-            // the name sits above the time instead of colliding with it.
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    nameBlock
-                    timeBlock
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                HStack {
-                    nameBlock
-                    Spacer()
-                    timeBlock
-                }
+        VStack(alignment: .leading, spacing: 18) {
+            nameAndTime
+            if showsDayBand {
+                DayBand(cursor: DayBand.localHour(in: city.timeZone, at: time) / 24)
+                    .frame(height: 10)
             }
         }
         .padding(.vertical, 20)
@@ -58,6 +51,33 @@ struct TimeZoneCard: View {
         .accessibilityIdentifier("cardTime-\(city.cityName)")
     }
 
+    private var nameAndTime: some View {
+        Group {
+            // At accessibility sizes the digits alone can fill the width, so
+            // the name sits above the time instead of colliding with it.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    nameBlock
+                    timeBlock
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack {
+                    nameBlock
+                    Spacer()
+                    timeBlock
+                }
+            }
+        }
+    }
+
+    /// "JST", or "JST  +8h" with the band, where the offset is worth reading.
+    private var subtitle: String {
+        let zone = city.abbreviation(at: time)
+        guard showsDayBand, let offset = city.offsetLabel(from: .current, at: time) else { return zone }
+        return zone + "  " + offset
+    }
+
     private var nameBlock: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -78,7 +98,7 @@ struct TimeZoneCard: View {
                 }
             }
 
-            Text(city.abbreviation(at: time))
+            Text(subtitle)
                 .font(Theme.mono(13, relativeTo: .footnote))
                 .foregroundColor(secondaryText)
         }

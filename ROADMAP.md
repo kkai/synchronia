@@ -38,6 +38,10 @@ city databases).
   in Notification Center; same layouts, Fira, city picker). The Mac app moved
   its data from `.standard` into the App Group with the same one-time copy as
   iOS 1.2 (menu bar keys included). Open: Mac widget screenshots for the listing.
+- **1.4** (branch `duo`, from `release-1.3`, 2026-11-21): iPhone Duo. Day band on every row
+  (regular width, portrait), the landscape planner grid with one cursor (regular width, landscape;
+  iPad too), toolbar buttons in the system's vertical strip on the Duo outer display. Not uploaded.
+  The full meeting planner (working hours, EventKit) stays in 2.0.
 - Still open from this plan: real sunrise/sunset (needs coordinates),
   scrubbing across days, fine scrub, watchOS, App Intents, iCloud sync,
   custom labels, the planner, the tip jar.
