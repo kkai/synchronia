@@ -125,3 +125,20 @@ extension CityTimeZone {
         return zone.localizedName(for: .generic, locale: .current) ?? zone.identifier
     }
 }
+
+extension CityTimeZone {
+    /// How far this city's clock runs from `reference` at `date`: "+8h",
+    /// "-9h", "+4½h", "+5¾h". Nil when the two read the same, and for the
+    /// local row (which is the reference). Shown beside the zone name on the
+    /// wide layouts, where the band already says what the hour means.
+    func offsetLabel(from reference: TimeZone, at date: Date) -> String? {
+        guard !isLocal else { return nil }
+        let seconds = timeZone.secondsFromGMT(for: date) - reference.secondsFromGMT(for: date)
+        guard seconds != 0 else { return nil }
+        let quarters = abs(seconds) / 900
+        let hours = quarters / 4
+        let fraction = ["", "¼", "½", "¾"][quarters % 4]
+        let whole = hours == 0 && !fraction.isEmpty ? "" : "\(hours)"
+        return (seconds > 0 ? "+" : "-") + whole + fraction + "h"
+    }
+}

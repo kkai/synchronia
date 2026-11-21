@@ -107,3 +107,39 @@ appstore/                   listing copy, SUBMISSION.md runbook
 - The local row is named after the zone's city (`CityTimeZone.local(in:)`,
   "Europe/Berlin" → "Berlin"); rows saved by 1.1 under the long name are
   renamed at launch.
+
+## iPhone Duo (1.4, branch `duo`)
+
+Brief: `studio/duo/DUO-LAYOUTS.md` §4 (Synchrona) and `studio/duo/mockups/synchrona-*.png`. In
+scope: the day band on every row and the landscape planner grid with one cursor; the full meeting
+planner (2.0) is not. Widgets and the Mac window are unchanged.
+
+- **Layout by window, never device or orientation** (`LedgerLayout.resolve`): compact = the 1.3
+  ledger (iPhone, Duo outer display, Mac); regular and taller than wide = `bands` (each row gets a
+  `DayBand`: that city's own 24 hours with a cursor at its time, plus "+8h" offsets); regular and
+  wider than tall = `planner` (`PlannerView`: names and times leading, one band per city along *your*
+  day, i.e. the gradient shifted by the city's hour at your midnight, one cursor through all bands;
+  a mostly-horizontal drag anywhere on the grid scrubs and snaps to 5 minutes; the strip gives way).
+  iPad gets the same bands (portrait) and planner (landscape).
+- **Continuity:** the planner writes `store.timeOffset`, the strip's value, so a scrub survives a
+  layout change; `TimeSlider` resyncs from the store when it reappears. View `@State` in
+  `ContentView` is measurement only.
+- **iOS 27.1 APIs, behind `#available`:** `toolbarVerticalEdge` (via `VerticalBarsProbe`): where the
+  system draws vertical bars (Duo outer display, inner landscape) Share/Settings/Add move into the
+  system toolbar of the new `NavigationStack`; elsewhere the bar is hidden and the header keeps them.
+  `reservedRegions(kind: .division)` (`DisplayFold`): in book pose the planner's names end at the fold
+  and the bands start after it, so no band or cursor sits in the crease.
+- `Shared/DayBand.swift` compiles into the widgets and the Mac too, ready for a widget band.
+- Tests: `SynchronaTests/DuoLayoutTests.swift` (layout decision, band maths, offset labels incl.
+  DST), `SynchronaUITests/PlannerUITests.swift` (iPad landscape: drag pins a 5-minute time, turning to
+  portrait keeps it; skipped on iPhone).
+- Simulator: `studio/duo/tools/duo-pose.sh <udid> close|portrait|landscape|tabletop|book` opens,
+  closes and folds the Duo simulator; `idb ui swipe` drives the planner. Checked there: bands in
+  portrait, planner in landscape, book pose (names end at the fold, bands after it), a drag that
+  continues through a fold to book pose (the cursor keeps following and snaps at the end), and the pin
+  surviving a turn to portrait. In tabletop the rows still run past the fold (the strip is under the
+  thumb, as designed). Seed cities on a simulator with
+  `simctl spawn <udid> defaults write group.de.kaikunze.Synchrona SavedCities -data <hex JSON>`
+  (also into `de.kaikunze.Synchrona`, which the one-time migration copies).
+- Screenshots: `studio/appstoreconnect/screenshots/synchrona-1.4/duo/` (real panels, 9:41 status
+  bar, pinned at 14:20: inner 2007 × 2853 bands, inner 2853 × 2007 planner, outer 1398 × 2034).
