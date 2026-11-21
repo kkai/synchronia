@@ -354,3 +354,27 @@ Zone names like JST and CET show for the time you pick.
 Both 1.2 versions (iOS build 6, macOS build 5) were approved and released
 through `POST appStoreVersionReleaseRequests`; both READY_FOR_SALE the same
 hour. Next: 1.3 (Mac widgets, ROADMAP.md).
+
+# 1.3 (build 7), macOS only: STAGED 2026-11-21, not submitted
+
+Mac widgets (small with city picker, medium, large) on branch `release-1.3`.
+iOS 1.3 not created (no user-facing change on iOS).
+
+| | macOS |
+|---|---|
+| Version | 1.3, id `b93cb554-308b-4cdc-9b79-05f4d4a565f2`, release MANUAL |
+| Build | 7, id `91256b10-9406-41fc-bfee-e2940f7dffd4` (VALID, attached) |
+| Draft review submission | `18c615ee-181c-4793-82f9-8d22db6be3cc` (gate passed) |
+| Copy | `en-US/description-macos.txt` (gained a widgets sentence), `en-US/whats_new-macos.txt` |
+| Screenshots | 5 × `APP_DESKTOP` carried over from 1.2; no widget shot yet |
+| Review notes | gained a WIDGETS section (Edit Widgets path) |
+
+Archived again from the committed tree (the first archive predated the commit by a
+minute), exported with `destination: export`, validated, uploaded with altool `--type macos`.
+
+Submit: `PATCH reviewSubmissions/18c615ee-181c-4793-82f9-8d22db6be3cc`
+`{"attributes":{"submitted":true}}`; release by hand after approval.
+
+Widget missing from Edit Widgets while pluginkit lists it: install in /Applications,
+`lsregister -f -R -trusted`, `pluginkit -a` + `pluginkit -e use -i de.kaikunze.Synchrona.SynchronaWidgets`,
+unregister stale build copies, `killall chronod NotificationCenter`.
