@@ -24,8 +24,19 @@ struct ChosenCityWidget: Widget {
         }
         .configurationDisplayName("City")
         .description("Your time and three of your cities. Pick which comes first.")
-        .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryInline, .accessoryCircular])
+        .supportedFamilies(Self.families)
         .contentMarginsDisabled()
+    }
+}
+
+extension ChosenCityWidget {
+    /// The Mac has no Lock Screen, so only the desktop size.
+    static var families: [WidgetFamily] {
+        #if os(macOS)
+        [.systemSmall]
+        #else
+        [.systemSmall, .accessoryRectangular, .accessoryInline, .accessoryCircular]
+        #endif
     }
 }
 
