@@ -33,6 +33,11 @@ city databases).
   Mac's `.standard` defaults into it, tested like the iOS migration. Large
   widget: all cities with the day band. Mac screenshots of a widget for the
   listing.
+- **1.3** (branch `release-1.3`, not uploaded, 2026-11-21): the iOS widget
+  extension now builds for the Mac too (small, medium, large on the desktop and
+  in Notification Center; same layouts, Fira, city picker). The Mac app moved
+  its data from `.standard` into the App Group with the same one-time copy as
+  iOS 1.2 (menu bar keys included). Open: Mac widget screenshots for the listing.
 - Still open from this plan: real sunrise/sunset (needs coordinates),
   scrubbing across days, fine scrub, watchOS, App Intents, iCloud sync,
   custom labels, the planner, the tip jar.

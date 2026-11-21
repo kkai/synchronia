@@ -177,12 +177,16 @@ struct ChosenCityView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
+        #if os(iOS)
         switch family {
         case .accessoryInline: inline
         case .accessoryCircular: circular
         case .accessoryRectangular: rectangular
         default: small
         }
+        #else
+        small
+        #endif
     }
 
     private func reading(_ city: CityTimeZone) -> Reading {
@@ -330,8 +334,10 @@ struct CityListView: View {
     ClockEntry.placeholder
 }
 
+#if os(iOS)
 #Preview("Lock Screen", as: .accessoryRectangular) {
     ChosenCityWidget()
 } timeline: {
     ClockEntry.placeholder
 }
+#endif

@@ -71,4 +71,28 @@ struct AppGroupTests {
         let store = TimeZoneStore(userDefaults: new, arguments: [])
         #expect(store.cities.contains(tokyo))
     }
+
+    @Test("copies the Mac's menu bar settings too (1.3 moved the Mac into the group)")
+    func copiesMenuBarKeys() {
+        let (old, oldName) = makeDefaults()
+        let (new, newName) = makeDefaults()
+        defer { old.removePersistentDomain(forName: oldName); new.removePersistentDomain(forName: newName) }
+        CityStorage.save([tokyo], to: old)
+        old.set(true, forKey: Preference.showsMenuBarExtra)
+        old.set(tokyo.id, forKey: Preference.menuBarCityID)
+
+        #expect(AppGroup.migrate(from: old, to: new))
+        #expect(new.bool(forKey: Preference.showsMenuBarExtra))
+        #expect(new.string(forKey: Preference.menuBarCityID) == tokyo.id)
+        #expect(CityStorage.load(from: new) == [tokyo])
+    }
+
+    @Test("the app's store is the group suite on every platform, not its own defaults")
+    func synchronaIsTheGroupSuite() {
+        let key = "SynchronaTests.probe.\(UUID().uuidString)"
+        defer { UserDefaults.synchrona.removeObject(forKey: key) }
+        UserDefaults.synchrona.set("x", forKey: key)
+        #expect(UserDefaults(suiteName: AppGroup.identifier)?.string(forKey: key) == "x")
+        #expect(UserDefaults.synchrona !== UserDefaults.standard)
+    }
 }

@@ -18,7 +18,8 @@ strip at the bottom scrubs all of them at once. Fira Sans/Mono throughout.
   projected instant (`TimeZone.shortName(at:)`)
 - 12/24-hour setting; the strip labels follow it
 - Share the selected time as text ("16:00 CET (Berlin) = 10:00 EST (New York)")
-- iOS: swipe to delete, hold and drag to reorder, widgets (small, medium, Lock Screen)
+- Widgets: iOS small, medium, large and Lock Screen; Mac small, medium, large (desktop, Notification Center)
+- iOS: swipe to delete, hold and drag to reorder
 - Mac: single window, menus, Move Up/Down and drag to reorder, optional menu bar item
 
 ## Development Commands
@@ -49,7 +50,7 @@ All folders are synchronized root groups: add files on disk, never by editing
 Shared/                     compiled into the app AND the widget extension
 ├── CityTimeZone.swift      the row model, day offset, spoken description
 ├── Preferences.swift       Preference keys, ClockStyle
-├── AppGroup.swift          App Group suite, 1.1 → 1.2 migration, CityStorage
+├── AppGroup.swift          App Group suite, the one-time .standard → group copy, CityStorage
 ├── TimeFormatting.swift    TimeZone.shortName(at:), cached DateFormatters
 ├── Theme.swift             palette roles, Fira font helpers (relativeTo:), FontLoader
 ├── Palette.xcassets        light/dark colorsets (abyss, panel, meridian, ...)
@@ -64,9 +65,9 @@ Synchrona/                  the app (iOS + macOS)
 ├── SettingsView.swift      clock style; Mac adds the menu bar section
 ├── MenuBarExtra.swift      Mac menu bar label, panel and settings
 ├── TimeSnapshot.swift      share/copy text
-├── Synchrona.entitlements  Mac: App Sandbox
+├── Synchrona.entitlements  Mac: App Sandbox + App Group
 └── Synchrona-iOS.entitlements  iOS: App Group
-SynchronaWidgets/           WidgetKit extension target SynchronaWidgetsExtension (iOS only)
+SynchronaWidgets/           WidgetKit extension target SynchronaWidgetsExtension (iOS + Mac; Mac entitlements in SynchronaWidgets-macOS.entitlements)
 SynchronaTests/             Swift Testing unit tests
 SynchronaUITests/           XCUITest: interactions + AppStoreScreenshots
 appstore/                   listing copy, SUBMISSION.md runbook
@@ -75,7 +76,7 @@ appstore/                   listing copy, SUBMISSION.md runbook
 ## Key Configuration
 
 - **Bundle IDs**: `de.kaikunze.Synchrona`, widget `de.kaikunze.Synchrona.SynchronaWidgets`
-- **App Group** (iOS only): `group.de.kaikunze.Synchrona`
+- **App Group** (iOS and Mac): `group.de.kaikunze.Synchrona`
 - **Development Team**: 8H42EZRCCP
 - **Deployment targets**: iOS 18.0, macOS 15.5. No visionOS or tvOS build.
 - **Swift**: 6.0 language mode
@@ -86,9 +87,13 @@ appstore/                   listing copy, SUBMISSION.md runbook
 - MV: `TimeZoneStore` is `@MainActor @Observable`, owned by `SynchronaApp`
   and passed via `.environment`. No view models.
 - Persistence: the city list (JSON under `SavedCities`) and `clockStyle` live
-  in `UserDefaults.synchrona`: the App Group suite on iOS (so the widgets can
-  read it), `.standard` on the Mac. `AppGroup.migrate` copies the 1.1 data
-  once at launch and leaves the old copy in place.
+  in `UserDefaults.synchrona`, the App Group suite, so the widgets can read
+  it (iOS since 1.2, Mac since 1.3). `AppGroup.migrate` copies the old
+  `.standard` data once at launch and leaves the old copy in place.
+- The Mac Debug build shares the container of the installed App Store app,
+  and its test host runs the migration on Kai's real list. After a Mac test
+  run, `defaults delete ~/Library/Group\ Containers/group.de.kaikunze.Synchrona/Library/Preferences/group.de.kaikunze.Synchrona`
+  so the real 1.3 install still copies the current list.
 - Time: the store keeps `now` (ticked on the minute by `startClock()`, on
   foreground, and on clock/zone changes) and a `selection`. A pin is a
   wall-clock offset into a fixed day, built from hour and minute so DST days

@@ -1,7 +1,5 @@
 import SwiftUI
-#if os(iOS)
 import WidgetKit
-#endif
 
 /// Settings: the Settings scene at ⌘, on the Mac, a sheet off the header's
 /// gear on iPhone and iPad.
@@ -53,9 +51,7 @@ struct SettingsView: View {
             MenuBarSettings()
             #endif
         }
-        #if os(iOS)
         .onChange(of: clockStyle) { WidgetCenter.shared.reloadAllTimelines() }
-        #endif
     }
 
     private var deviceName: String {

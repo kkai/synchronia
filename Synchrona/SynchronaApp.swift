@@ -6,9 +6,7 @@
 //
 
 import SwiftUI
-#if os(iOS)
 import WidgetKit
-#endif
 
 @main
 struct SynchronaApp: App {
@@ -29,14 +27,10 @@ struct SynchronaApp: App {
 
     init() {
         FontLoader.registerAll()
-        #if os(iOS)
-        // 1.2 moved the data into the App Group for the widgets.
+        // The data moved into the App Group for the widgets: iOS in 1.2, Mac in 1.3.
         AppGroup.migrate(from: .standard, to: .synchrona)
-        #endif
         let store = TimeZoneStore()
-        #if os(iOS)
         store.onSave = { WidgetCenter.shared.reloadAllTimelines() }
-        #endif
         store.startClock()
         _store = State(initialValue: store)
     }

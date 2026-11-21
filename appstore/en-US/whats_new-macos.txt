@@ -1,7 +1,4 @@
-Version 1.2
+Version 1.3
 
-- Fixed: the clocks now show the current minute and keep up. Before, they stopped at the full hour.
-- Show your time and one city in the menu bar (Settings).
-- Copy or share the time you picked in all your cities (Shift-Command-C).
-- Reorder cities by dragging, or with Option-Command-Up and Down.
-- Remove City is now Command-Delete, so Delete in the search field no longer removes a city. Your own row shows your city's name.
+- Widgets on your Mac desktop and in Notification Center: your time and three cities (small, pick which city comes first), up to seven in two columns (medium), or eight full rows (large).
+- The widgets follow your city list, its order and your 12/24-hour setting.
