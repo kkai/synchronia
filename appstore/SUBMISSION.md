@@ -355,7 +355,7 @@ Both 1.2 versions (iOS build 6, macOS build 5) were approved and released
 through `POST appStoreVersionReleaseRequests`; both READY_FOR_SALE the same
 hour. Next: 1.3 (Mac widgets, ROADMAP.md).
 
-# 1.3 (build 7), macOS only: STAGED 2026-11-21, not submitted
+# 1.3 (build 7), macOS only: SUBMITTED 2026-11-21 03:27 UTC (WAITING_FOR_REVIEW, MANUAL release)
 
 Mac widgets (small with city picker, medium, large) on branch `release-1.3`.
 iOS 1.3 not created (no user-facing change on iOS).
