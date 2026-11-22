@@ -129,3 +129,24 @@ struct SpokenTests {
         #expect(TimeZoneStore.relativeDescription(from: now, to: now) == nil)
     }
 }
+
+@Suite("Clock style")
+struct ClockStyleTests {
+    /// "Follow system" in a 12-hour locale drew "2:20 PM PM": the template
+    /// carried the AM/PM and every caller added its own.
+    @Test(arguments: ["en_US", "en_US@rg=dezzzz", "ko_KR", "de_DE", "ja_JP"])
+    func systemFormatCarriesNoMeridiem(_ id: String) {
+        let locale = Locale(identifier: id)
+        let format = ClockStyle.system.timeFormat(locale: locale)
+        #expect(!format.contains("a"))
+        #expect(format == format.trimmingCharacters(in: .whitespaces))
+        let date = instant("UTC", 2026, 11, 22, 14, 20)
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = ClockStyle.system.showsMeridiem(locale: locale) ? format + " a" : format
+        let text = formatter.string(from: date)
+        let pm = formatter.pmSymbol ?? "PM"
+        #expect(text.components(separatedBy: pm).count <= 2, "\(id): \(text)")
+    }
+}

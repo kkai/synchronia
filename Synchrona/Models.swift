@@ -103,6 +103,20 @@ final class TimeZoneStore {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
+        #if DEBUG
+        // iPhone Duo screenshots (`tools/capture_duo.py`): four cities that
+        // spread the day bands, pinned at 14:20 so every run reads the same.
+        if arguments.contains("-uitest-duo") {
+            cities.removeAll { !$0.isLocal }
+            for demo in [("Tokyo", "Asia/Tokyo"),
+                         ("San Francisco", "America/Los_Angeles"),
+                         ("New York", "America/New_York"),
+                         ("Bengaluru", "Asia/Kolkata")] {
+                cities.append(CityTimeZone(cityName: demo.0, timeZoneIdentifier: demo.1, isLocal: false))
+            }
+            pin(offset: 14 * 3600 + 20 * 60)
+        }
+        #endif
     }
 
     deinit {

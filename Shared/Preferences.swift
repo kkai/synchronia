@@ -38,7 +38,13 @@ enum ClockStyle: String, CaseIterable, Identifiable {
         case .twelveHour: "h:mm"
         case .twentyFourHour: "HH:mm"
         case .system:
-            DateFormatter.dateFormat(fromTemplate: "jmm", options: 0, locale: locale) ?? "h:mm"
+            // A 12-hour locale's "jmm" comes back with its AM/PM ("h:mm a",
+            // "a h:mm"). Every caller adds the meridiem itself when
+            // `showsMeridiem`, so keep it out of here or it shows twice
+            // ("2:20 PM PM", shipped in 1.2 and 1.3).
+            (DateFormatter.dateFormat(fromTemplate: "jmm", options: 0, locale: locale) ?? "h:mm")
+                .replacingOccurrences(of: "a", with: "")
+                .trimmingCharacters(in: .whitespaces)
         }
     }
 
