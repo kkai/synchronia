@@ -141,5 +141,9 @@ planner (2.0) is not. Widgets and the Mac window are unchanged.
   thumb, as designed). Seed cities on a simulator with
   `simctl spawn <udid> defaults write group.de.kaikunze.Synchrona SavedCities -data <hex JSON>`
   (also into `de.kaikunze.Synchrona`, which the one-time migration copies).
-- Screenshots: `studio/appstoreconnect/screenshots/synchrona-1.4/duo/` (real panels, 9:41 status
+- Screenshots: `DUO_UDID=<udid> python3 tools/capture_duo.py` writes the upload set
+  `studio/appstoreconnect/screenshots/synchrona-1.4/duo-upload/` (numbered, dark first; `-uitest-duo`
+  seeds the cities and pins 14:20; `-clockStyle twentyFourHour`). Upload:
+  `studio/appstoreconnect/tools/duo_record.py synchrona`.
+  Older notes: (real panels, 9:41 status
   bar, pinned at 14:20: inner 2007 × 2853 bands, inner 2853 × 2007 planner, outer 1398 × 2034).
