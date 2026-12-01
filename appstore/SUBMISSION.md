@@ -379,7 +379,7 @@ Widget missing from Edit Widgets while pluginkit lists it: install in /Applicati
 `lsregister -f -R -trusted`, `pluginkit -a` + `pluginkit -e use -i de.kaikunze.Synchrona.SynchronaWidgets`,
 unregister stale build copies, `killall chronod NotificationCenter`.
 
-# 1.4 (build 8), iOS and macOS: BUILT 2026-11-27, not uploaded
+# 1.4 (build 8), iOS and macOS: STAGED 2026-12-01 (not submitted)
 
 Branch `release-1.4` (from `duo`, so it carries the Duo layouts, the iPad bands and planner,
 and the doubled AM/PM fix). New in this branch: clock-change notices and reminders, paste/type a time (Mac Services too), arrows on the Cities widget, an app-only Appearance (System/Light/Dark), the Gruvbox palette (Settings > Colours, both
@@ -407,3 +407,19 @@ Before uploading (Kai):
 - [ ] Reminders: turn on in Settings, allow notifications. A real one fires only in March.
 - [ ] Review notes: mention the paste button (above the strip) and the widget arrows.
 - [ ] Release the Mac 1.3 first, then create 1.4 on both platforms.
+
+## 2026-12-01 staged
+
+Mac 1.3 released 2026-12-01. Committed as da27ee7, archived again from that tree, exported,
+validated, uploaded with altool.
+
+| | iOS | macOS |
+|---|---|---|
+| Version | `3a4816e5-cc9e-4797-b46e-1917e650c401`, MANUAL | `8a25dc08-f0b9-4738-b480-aa839b383d41`, MANUAL |
+| Build 8 | `55f22ea3-03e8-4223-b428-e0bcd39e322b` (VALID, attached) | `7e4c48d6-0ca2-439d-848f-8af1d81cd873` (VALID, attached) |
+| Draft submission | `2dd87c62-d35c-479a-9f83-48b3cd44bd12` (gate passed) | `abdddf15-eb22-4daa-a3d6-a158cb2591da` (gate passed) |
+| What's New | whats_new.txt | whats_new-macos.txt |
+| Screenshots | 1.2 sets + APP_IPHONE_DUO set (5, from duo-upload) | 5 × APP_DESKTOP carried from 1.3 |
+| Review notes | gained a "New in 1.4" section | gained a "New in 1.4" section |
+
+Submit: `PATCH reviewSubmissions/<id>` `{"attributes":{"submitted":true}}` once the checklist above is done.
