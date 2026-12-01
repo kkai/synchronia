@@ -9,3 +9,5 @@ xcuserdata/
 
 # Extra derived-data folders from per-platform builds
 build-*/
+build-ios/
+build-macrel/

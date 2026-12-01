@@ -6,13 +6,20 @@
 //
 
 import SwiftUI
+import StoreKit
 
 struct ContentView: View {
     /// Injected by `SynchronaApp` rather than created here. See the note on
     /// `SynchronaApp.store` for why that matters on macOS.
     @Environment(TimeZoneStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     @AppStorage(Preference.clockStyle, store: .synchrona) private var clockStyle: ClockStyle = .system
+    @AppStorage(Preference.dstReminders, store: .synchrona) private var dstReminders = false
+    #if os(macOS)
+    /// What has been typed into the window so far ("15:3"), or empty.
+    @State private var typed = ""
+    #endif
     #if !os(macOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     /// Layout readings only: the store keeps everything that must survive
@@ -30,7 +37,32 @@ struct ContentView: View {
         #endif
     }
 
+    /// What the reminders depend on, as one value for `.task(id:)`.
+    private var reminderKey: String {
+        "\(dstReminders)|" + store.cities.map(\.id).joined(separator: ",")
+    }
+
     var body: some View {
+        content
+            .task(id: reminderKey) {
+                await DSTReminders.reschedule(cities: store.cities, enabled: dstReminders)
+            }
+            // A scrub that ends with Now (the button, or Jump to Now on the
+            // Mac) is the app having done its job once.
+            .onChange(of: store.isFollowingNow) { wasFollowing, isFollowing in
+                guard isFollowing, !wasFollowing, !ReviewPrompt.isSuppressed,
+                      ReviewPrompt.recordUse() else { return }
+                ReviewPrompt.markAsked()
+                Task {
+                    // After the cards have settled back.
+                    try? await Task.sleep(for: .seconds(1))
+                    requestReview()
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         #if os(macOS)
         main
         #else
@@ -97,16 +129,17 @@ struct ContentView: View {
         #if !os(macOS)
         .sheet(isPresented: $store.isPresentingSettings) {
             SettingsView()
-                .tint(Theme.meridian)
+                .modifier(ThemedTint())
         }
         #endif
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 320)
-        // Plain ⌘C copies the times whenever no text field has the focus;
-        // Edit ▸ Copy Times (⇧⌘C) works from anywhere.
-        .onCopyCommand {
-            [NSItemProvider(object: store.snapshotText(clockStyle: clockStyle) as NSString)]
-        }
+        // Keys in this window: type a time ("15:30", "3p", "9a tokyo"),
+        // Return to go there, Esc to cancel or go back to now; ⌘V reads a
+        // pasted time; plain ⌘C copies the times (Edit ▸ Copy Times, ⇧⌘C,
+        // works from anywhere).
+        .windowKeyMonitor { event in handleKey(event) }
+        .overlay(alignment: .bottom) { macPrompt }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 ShareLink(item: store.snapshotText(clockStyle: clockStyle)) {
@@ -130,6 +163,96 @@ struct ContentView: View {
             if phase == .active { store.tick() }
         }
     }
+
+    #if os(macOS)
+    /// A key in the main window. Returns whether it was used.
+    private func handleKey(_ event: NSEvent) -> Bool {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let characters = event.charactersIgnoringModifiers ?? ""
+        if flags.contains(.command) {
+            guard flags.isDisjoint(with: [.control, .option, .shift]) else { return false }
+            switch characters.lowercased() {
+            case "v":
+                guard let text = NSPasteboard.general.string(forType: .string) else { return false }
+                if !store.show(timeIn: text, clockStyle: clockStyle) { NSSound.beep() }
+                return true
+            case "c":
+                let pasteboard = NSPasteboard.general
+                pasteboard.clearContents()
+                pasteboard.setString(store.snapshotText(clockStyle: clockStyle), forType: .string)
+                return true
+            default:
+                return false
+            }
+        }
+        guard flags.isDisjoint(with: [.control, .option]) else { return false }
+        switch event.keyCode {
+        case 36, 76:   // Return, Enter
+            guard !typed.isEmpty else { return false }
+            if !store.show(timeIn: typed, clockStyle: clockStyle, allowsBareHour: true) { NSSound.beep() }
+            typed = ""
+            return true
+        case 53:       // Escape
+            if !typed.isEmpty {
+                typed = ""
+                return true
+            }
+            guard !store.isFollowingNow else { return false }
+            store.jumpToNow()
+            return true
+        case 51, 117:  // Delete, Forward Delete
+            guard !typed.isEmpty else { return false }
+            typed.removeLast()
+            return true
+        default:
+            break
+        }
+        guard characters.count == 1, let character = characters.first,
+              character.isLetter || character.isNumber || ":.+- ".contains(character),
+              !(typed.isEmpty && character == " "), typed.count < 40 else { return false }
+        typed.append(character)
+        return true
+    }
+
+    /// While typing: what is typed and what it would be. Otherwise the last
+    /// paste's reading, for a few seconds.
+    @ViewBuilder
+    private var macPrompt: some View {
+        if !typed.isEmpty || store.notice != nil {
+            VStack(spacing: 2) {
+                if typed.isEmpty, let notice = store.notice {
+                    Text(notice)
+                        .font(Theme.mono(13, relativeTo: .footnote))
+                        .foregroundColor(Theme.paper)
+                } else {
+                    Text("Go to \(typed)\u{258F}")
+                        .font(Theme.mono(15, medium: true, relativeTo: .body))
+                        .foregroundColor(Theme.paper)
+                    Text(typedPreview)
+                        .font(Theme.mono(11, relativeTo: .caption))
+                        .foregroundColor(Theme.mist)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(Theme.panel, in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.mist.opacity(0.3)))
+            .padding(.bottom, 96)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.updatesFrequently)
+            .transition(.opacity)
+        }
+    }
+
+    private var typedPreview: String {
+        guard let parsed = TimeParser.parse(typed, now: store.now, cities: store.cities,
+                                            allowsBareHour: true) else {
+            return "Return to go · Esc to cancel"
+        }
+        return TimeZoneStore.conversionLine(parsed, now: store.now, localZone: .current,
+                                            clockStyle: clockStyle) + " · Return"
+    }
+    #endif
 
     /// The rows.
     ///
@@ -306,14 +429,34 @@ private struct SelectionBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(readout)
+            // A pasted time's reading takes the line for a few seconds.
+            Text(store.notice ?? readout)
                 .font(Theme.mono(13, relativeTo: .footnote))
-                .foregroundColor(Theme.mist)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .foregroundColor(store.notice == nil ? Theme.mist : Theme.paper)
+                // Two lines rather than one shrunk: since 1.4 the paste button
+                // shares the line, and at large sizes one line clipped.
+                .lineLimit(1...2)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(1)
                 .accessibilityIdentifier("selectionReadout")
 
             Spacer(minLength: 0)
+
+            // The system's paste button: no "allow paste?" prompt, because
+            // the tap itself is the permission. Copy "3pm PST Tuesday" from a
+            // message, tap, and every row shows that moment.
+            PasteButton(payloadType: String.self) { strings in
+                guard let text = strings.first else { return }
+                Task { @MainActor in
+                    store.show(timeIn: text, clockStyle: clockStyle)
+                }
+            }
+            .labelStyle(.iconOnly)
+            .buttonBorderShape(.capsule)
+            .tint(Theme.panel)
+            .foregroundStyle(Theme.paper)
+            .accessibilityIdentifier("pasteTime")
 
             if !store.isFollowingNow {
                 Button {

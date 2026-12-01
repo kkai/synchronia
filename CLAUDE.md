@@ -52,7 +52,7 @@ Shared/                     compiled into the app AND the widget extension
 ├── Preferences.swift       Preference keys, ClockStyle
 ├── AppGroup.swift          App Group suite, the one-time .standard → group copy, CityStorage
 ├── TimeFormatting.swift    TimeZone.shortName(at:), cached DateFormatters
-├── Theme.swift             palette roles, Fira font helpers (relativeTo:), FontLoader
+├── Theme.swift             Palette, palette roles, Fira font helpers (relativeTo:), FontLoader
 ├── Palette.xcassets        light/dark colorsets (abyss, panel, meridian, ...)
 └── Fonts/                  Fira Sans/Mono TTFs, registered at runtime
 Synchrona/                  the app (iOS + macOS)
@@ -62,7 +62,8 @@ Synchrona/                  the app (iOS + macOS)
 ├── TimeZoneCard.swift      one ledger row (stacks at accessibility sizes)
 ├── TimeSlider.swift        the 24-hour strip (iOS scroll, Mac ruler), one adjustable a11y element
 ├── CitySearchView.swift    add-city sheet (.searchable on iOS, own field on Mac)
-├── SettingsView.swift      clock style; Mac adds the menu bar section
+├── SettingsView.swift      colours, clock style; Mac adds the menu bar section
+├── ReviewPrompt.swift      when to ask for a rating
 ├── MenuBarExtra.swift      Mac menu bar label, panel and settings
 ├── TimeSnapshot.swift      share/copy text
 ├── Synchrona.entitlements  Mac: App Sandbox + App Group
@@ -107,6 +108,52 @@ appstore/                   listing copy, SUBMISSION.md runbook
 - The local row is named after the zone's city (`CityTimeZone.local(in:)`,
   "Europe/Berlin" → "Berlin"); rows saved by 1.1 under the long name are
   renamed at launch.
+
+## Palettes (1.4, branch `release-1.4`)
+
+- Two palettes, `Palette.instrument` (asset catalog) and `.gruvbox` (hex pairs in
+  `Theme.gruvbox(_:)`), chosen in Settings > Colours and stored under `Preference.palette` in the
+  App Group. Light and dark follow the system inside each. Raw values are stored: never rename them.
+- `Theme.abyss` and friends are computed. Each read registers with `PaletteSignal` (Observation),
+  and Settings calls `PaletteSignal.shared.changed()`, which redraws every view that read a colour
+  without rebuilding the tree. `.id(palette)` on the root would dismiss the iOS settings sheet.
+- The widget extension reads the preference on every colour read, so a long-lived extension
+  process cannot hold a stale palette; the app reloads timelines on a change.
+- Controls tint with `Theme.accent`, not `meridian`: Gruvbox's block blue is unreadable as text
+  on a dark sheet. `Theme.dayCycle` has one gradient per palette.
+- Gruvbox colours are picked by measured contrast (`PaletteTests`), not by name: gray on bg1 and
+  faded yellow on the light ground both fail 4.5:1.
+- `-uitest-palette gruvbox` picks a palette for one launch without writing the preference.
+  `AccessibilityAuditTests.testMainScreenAuditInGruvbox` audits it in light and dark.
+- Appearance (`AppAppearance`, `Preference.appearance`): System, Light or Dark for the app alone
+  (Kai, 2026-11-27: dark without switching the whole Mac). Applied in `ThemedTint`: iOS
+  `preferredColorScheme`, Mac `NSApp.appearance` (covers Settings and the menu bar panel). Widgets
+  follow the system on purpose. Not labelled "Follow system": the clock picker has that row.
+- Review prompt (`ReviewPrompt`): after five scrubs that end with Now, three days after the code
+  first ran, once per version; never under a `-uitest` argument.
+
+## Clock changes, pasted times, widget arrows (1.4, branch `release-1.4`)
+
+- `Shared/DSTNotice.swift`: `DSTNotice.upcoming(city:local:after:)` finds the next change within a week
+  that moves the gap (skips changes both zones make together); the changing zone's calendar names the
+  day. `ClockChange` is your own row's line. Cards count from `store.now`, never the scrubbed time.
+- `DSTReminders` (opt-in, Settings): rebuilt on every launch, list change and toggle; removes pending
+  requests with prefix `dst-` and schedules 09:00 the day before, sixty days ahead, at most 48.
+- `TimeParser` (app only): zone first (offsets, capitalised abbreviations mapped to a city's wall
+  clock, then your cities, curated, all zones minus Antarctica/odd names), then day, then time; each
+  step blanks what it used. `allowsBareHour` only for typing. `store.show(timeIn:)` pins via
+  `pin(at:)` and flashes `notice` for 5 s ("Tue 15:00 PST is Tue 23:00 here").
+- iOS: `PasteButton` in the selection bar (no paste prompt). Mac: `windowKeyMonitor`
+  (`Synchrona/WindowKeyMonitor.swift`, an `NSEvent` monitor scoped to the main window) collects a typed
+  time (Return/Esc/Delete by key code), reads ⌘V and copies on plain ⌘C. Never `.focusable()` +
+  `.onKeyPress` for this: it drops keys on the Mac (Numeriqo) and the iPad (Kakuro). Services ▸ Show Time in Synchrona via `NSServices` in `Config/Synchrona-macOS-Info.plist`
+  (`INFOPLIST_FILE[sdk=macosx*]` on the app target, merged with the generated plist) and
+  `ServicesProvider`/`ServiceBridge` in `SynchronaApp.swift`. After installing:
+  `/System/Library/CoreServices/pbs -update`.
+- Widget arrows: `WidgetShift` (App Group, lapses after 15 min, ±24 h) and the intents in
+  `SynchronaWidgets/ShiftIntents.swift`; only the Cities widget applies the shift (large shows 7 rows).
+- `-uitest-date <ISO8601>` starts the store's clock at that instant (screenshots near a clock change).
+- macOS will not let a script bring the app forward from a terminal, so typing and ⌘V are checked by hand.
 
 ## iPhone Duo (1.4, branch `duo`)
 

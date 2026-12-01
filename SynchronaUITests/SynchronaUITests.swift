@@ -166,6 +166,78 @@ final class SynchronaUITests: XCTestCase {
         chooseClock("Follow system", in: app)
     }
 
+    /// Changing the palette must not close the sheet it is chosen in (a
+    /// rebuilt view tree would), and the choice is kept.
+    @MainActor
+    func testSettingsSwitchesThePaletteInPlace() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-reset"]
+        app.launch()
+
+        app.buttons["Settings"].tap()
+        let picker = app.buttons["palettePicker"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 5))
+        picker.tap()
+        app.buttons["Gruvbox"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 3), "the sheet stays up")
+        XCTAssertTrue(picker.label.contains("Gruvbox") || (picker.value as? String)?.contains("Gruvbox") == true,
+                      "the picker shows the new palette, got '\(picker.label)' / '\(String(describing: picker.value))'")
+
+        // Appearance sits beside it and also leaves the sheet up.
+        let appearance = app.buttons["appearancePicker"]
+        XCTAssertTrue(appearance.exists)
+        appearance.tap()
+        app.buttons["Dark"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 3), "the sheet stays up")
+
+        // Leave the preferences as other tests expect them.
+        appearance.tap()
+        app.buttons["System"].tap()
+        // The scheme change redraws the sheet; a tap that lands mid-redraw
+        // opens nothing, so try once more.
+        picker.tap()
+        if !app.buttons["Instrument"].waitForExistence(timeout: 2) { picker.tap() }
+        app.buttons["Instrument"].tap()
+        app.buttons["Done"].tap()
+    }
+
+    /// A week before New York's spring change its row says so; Tokyo's,
+    /// with no daylight saving and no change of yours that week, says nothing.
+    @MainActor
+    func testRowsWarnOfAClockChange() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-demo", "-uitest-date", "2026-03-04T12:00:00Z"]
+        app.launch()
+        let newYork = app.staticTexts["cardTime-New York"]
+        XCTAssertTrue(newYork.waitForExistence(timeout: 5))
+        XCTAssertTrue(newYork.label.contains("changes clocks Sunday: your gap goes from"),
+                      "got: \(newYork.label)")
+        XCTAssertFalse(app.staticTexts["cardTime-Tokyo"].label.contains("clocks"))
+    }
+
+    /// Copy a time, tap the paste button: the rows jump there and the bar
+    /// says what was read.
+    @MainActor
+    func testPastingATimePinsIt() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-demo"]
+        app.launch()
+        UIPasteboard.general.string = "Can we talk at 3:30pm JST?"
+        let paste = app.buttons["pasteTime"]
+        XCTAssertTrue(paste.waitForExistence(timeout: 5))
+        paste.tap()
+        let readout = app.staticTexts["selectionReadout"]
+        XCTAssertTrue(readout.waitForExistence(timeout: 5))
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS 'JST is'"), object: readout)
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 5), .completed,
+                       "the bar names the reading, got: \(readout.label)")
+        XCTAssertTrue(app.staticTexts["cardTime-Tokyo"].label.contains("3:30") ||
+                      app.staticTexts["cardTime-Tokyo"].label.contains("15:30"),
+                      "Tokyo shows 3:30 PM, got: \(app.staticTexts["cardTime-Tokyo"].label)")
+        XCTAssertTrue(app.buttons["nowButton"].exists, "pinned, so Now is offered")
+    }
+
     @MainActor
     func testHoldAndDragReordersAndTheOrderSurvivesRelaunch() throws {
         let app = XCUIApplication()

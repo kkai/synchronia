@@ -17,15 +17,41 @@ struct TimeZoneCard: View {
     /// which is why this never mattered before light mode existed.
     private var primaryText: Color { city.isLocal ? Theme.onMeridian : Theme.paper }
     private var secondaryText: Color {
-        city.isLocal ? Theme.onMeridian.opacity(0.8) : Theme.mist
+        city.isLocal ? Theme.onMeridianQuiet(0.8) : Theme.mist
     }
     /// Sun, moon and the DAY badge: the accent hues read against `panel`, but
     /// over the blue block they would fight it, so there they go pale.
     private var accent: Color { city.isLocal ? Theme.onMeridian : Theme.solar }
 
+    /// A clock change in the coming week that moves this row's gap to you,
+    /// or, on your own row, your next change. Counted from now, not from the
+    /// scrubbed time: it is news, not a property of the moment picked.
+    private var clockNotice: (line: String, sentence: String)? {
+        let local = TimeZone.current
+        if city.isLocal {
+            guard let change = ClockChange.upcoming(in: city.timeZone, after: referenceTime) else { return nil }
+            let line = change.line(relativeTo: referenceTime)
+            return (line, line + ".")
+        }
+        guard let notice = DSTNotice.upcoming(city: city.timeZone, local: local, after: referenceTime) else { return nil }
+        return (notice.shortLine(relativeTo: referenceTime),
+                notice.sentence(cityName: city.cityName, relativeTo: referenceTime))
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        let notice = clockNotice
+        return VStack(alignment: .leading, spacing: 18) {
             nameAndTime
+            if let notice {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "clock.arrow.circlepath")
+                    Text(notice.line)
+                }
+                .font(Theme.mono(12, medium: true, relativeTo: .caption))
+                .foregroundColor(accent)
+                .padding(.top, -10)
+                    .accessibilityIdentifier("dstNotice-\(city.cityName)")
+            }
             if showsDayBand {
                 DayBand(cursor: DayBand.localHour(in: city.timeZone, at: time) / 24)
                     .frame(height: 10)
@@ -46,7 +72,8 @@ struct TimeZoneCard: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(city.spokenDescription(at: time, reference: referenceTime,
-                                                   clockStyle: clockStyle))
+                                                   clockStyle: clockStyle)
+                            + (notice.map { ". " + $0.sentence } ?? ""))
         .accessibilityAddTraits(.isStaticText)
         .accessibilityIdentifier("cardTime-\(city.cityName)")
     }
@@ -93,7 +120,7 @@ struct TimeZoneCard: View {
                         .font(.title3)
                 } else {
                     Image(systemName: "moon.fill")
-                        .foregroundColor(city.isLocal ? Theme.onMeridian.opacity(0.7) : Theme.lunar)
+                        .foregroundColor(city.isLocal ? Theme.onMeridianQuiet(0.7) : Theme.lunar)
                         .font(.title3)
                 }
             }

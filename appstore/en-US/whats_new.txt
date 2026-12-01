@@ -1,6 +1,12 @@
 Version 1.4
 
+- Clock changes, a week ahead. When daylight saving is about to move the gap to one of your cities, its row says so: "Clocks change Sunday · gap 6h → 5h". Turn on reminders in Settings for a note the day before.
+- Paste a time. Copy "3pm PST Tuesday" from a message, tap the paste button above the strip, and every city shows that moment.
+- The Cities widget scrubs: arrows move it an hour back or ahead, the middle goes back to now. It returns to now on its own after a quarter of an hour.
+- A second colour palette: Gruvbox, warm paper and earth tones in place of the night blue. Choose it in Settings under Colours. It follows light and dark like the original, and the widgets wear it too.
+- Light or dark for Synchrona alone: Settings > Appearance, without changing the rest of your device.
 - Made for iPhone Duo. Open it and every city gets a band showing its whole day, from night through dawn and noon to dusk, with a mark at its current time. You see who is asleep without doing the maths.
 - Hold the open iPhone Duo sideways for the planner: all your cities' days side by side along your own 24 hours, with one line through them at the time you pick. Drag anywhere across the bands to move it.
 - Half folded on a table, the cities stay above the fold and the time strip sits below, under your thumb.
 - On iPad, the same bands in portrait and the planner in landscape.
+- Fixed: with the clock set to follow the system in a 12-hour region, times showed AM or PM twice.

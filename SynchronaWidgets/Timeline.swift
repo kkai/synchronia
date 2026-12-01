@@ -10,10 +10,16 @@ struct ClockEntry: TimelineEntry {
     /// The other cities, in list order (the chosen one first where there is one).
     let cities: [CityTimeZone]
     let clockStyle: ClockStyle
+    /// Hours the list widget's arrows moved it (0 for the other widgets).
+    var shiftHours = 0
 
     var city: CityTimeZone? { cities.first }
 
-    static func make(at date: Date, chosenID: String?, defaults: UserDefaults = .synchrona) -> ClockEntry {
+    /// The instant the rows show: now, moved by the arrows.
+    var shown: Date { date.addingTimeInterval(TimeInterval(shiftHours) * 3600) }
+
+    static func make(at date: Date, chosenID: String?, appliesShift: Bool = false,
+                     defaults: UserDefaults = .synchrona) -> ClockEntry {
         let saved = CityStorage.load(from: defaults)
         var others = saved.filter { !$0.isLocal }
         if let chosenID, let index = others.firstIndex(where: { $0.id == chosenID }) {
@@ -25,7 +31,8 @@ struct ClockEntry: TimelineEntry {
             ? savedLocal!
             : CityTimeZone.local(in: zone)
         let style = defaults.string(forKey: Preference.clockStyle).flatMap(ClockStyle.init(rawValue:)) ?? .system
-        return ClockEntry(date: date, local: local, cities: others, clockStyle: style)
+        return ClockEntry(date: date, local: local, cities: others, clockStyle: style,
+                          shiftHours: appliesShift ? WidgetShift.hours(at: date, defaults: defaults) : 0)
     }
 
     /// A stand-in for the gallery, before the app has saved anything.
@@ -69,11 +76,11 @@ struct CityListProvider: TimelineProvider {
     func placeholder(in context: Context) -> ClockEntry { .placeholder }
 
     func getSnapshot(in context: Context, completion: @escaping (ClockEntry) -> Void) {
-        let entry = ClockEntry.make(at: .now, chosenID: nil)
+        let entry = ClockEntry.make(at: .now, chosenID: nil, appliesShift: true)
         completion(context.isPreview && entry.cities.isEmpty ? .placeholder : entry)
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<ClockEntry>) -> Void) {
-        completion(MinuteTimeline.entries(from: .now) { ClockEntry.make(at: $0, chosenID: nil) })
+        completion(MinuteTimeline.entries(from: .now) { ClockEntry.make(at: $0, chosenID: nil, appliesShift: true) })
     }
 }

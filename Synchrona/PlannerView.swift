@@ -115,7 +115,7 @@ struct PlannerView: View {
     private func row(for city: CityTimeZone) -> some View {
         let time = store.projectedTime
         let primary = city.isLocal ? Theme.onMeridian : Theme.paper
-        let secondary = city.isLocal ? Theme.onMeridian.opacity(0.8) : Theme.mist
+        let secondary = city.isLocal ? Theme.onMeridianQuiet(0.8) : Theme.mist
         var subtitle = city.abbreviation(at: time)
         if let offset = city.offsetLabel(from: .current, at: time) { subtitle += "  " + offset }
         let dayOffset = city.dayOffset(from: store.now, for: time)

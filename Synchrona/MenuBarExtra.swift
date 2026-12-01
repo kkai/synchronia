@@ -66,7 +66,7 @@ struct MenuBarPanel: View {
                     .lineLimit(1)
                 Text(city.abbreviation(at: now))
                     .font(Theme.mono(11, relativeTo: .caption))
-                    .foregroundColor(city.isLocal ? Theme.onMeridian.opacity(0.65) : Theme.mist)
+                    .foregroundColor(city.isLocal ? Theme.onMeridianQuiet(0.65) : Theme.mist)
             }
             Spacer()
             Text(time(for: city, at: now))

@@ -175,8 +175,8 @@ in "Left for Kai" remain before Submit.
 xcodebuild archive -project Synchrona.xcodeproj -scheme Synchrona \
   -configuration Release -destination 'generic/platform=macOS' \
   -archivePath build/Synchrona-mac-1.0.xcarchive -allowProvisioningUpdates \
-  -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_49X742Y226.p8 \
-  -authenticationKeyID 49X742Y226 -authenticationKeyIssuerID <ISSUER>
+  -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_<KEY_ID>.p8 \
+  -authenticationKeyID <KEY_ID> -authenticationKeyIssuerID <ISSUER>
 ```
 
 Export with `destination: export` to inspect locally first, then
@@ -378,3 +378,32 @@ Submit: `PATCH reviewSubmissions/18c615ee-181c-4793-82f9-8d22db6be3cc`
 Widget missing from Edit Widgets while pluginkit lists it: install in /Applications,
 `lsregister -f -R -trusted`, `pluginkit -a` + `pluginkit -e use -i de.kaikunze.Synchrona.SynchronaWidgets`,
 unregister stale build copies, `killall chronod NotificationCenter`.
+
+# 1.4 (build 8), iOS and macOS: BUILT 2026-11-27, not uploaded
+
+Branch `release-1.4` (from `duo`, so it carries the Duo layouts, the iPad bands and planner,
+and the doubled AM/PM fix). New in this branch: clock-change notices and reminders, paste/type a time (Mac Services too), arrows on the Cities widget, an app-only Appearance (System/Light/Dark), the Gruvbox palette (Settings > Colours, both
+platforms, widgets and the Mac menu bar panel included) and the review prompt.
+
+| | iOS | macOS |
+|---|---|---|
+| Archive | `build/Synchrona-ios-1.4-8.xcarchive` | `build/Synchrona-mac-1.4-8.xcarchive` |
+| Copy | `en-US/whats_new.txt` | `en-US/whats_new-macos.txt` |
+| ASC version | not created | not created: 1.3 is still in review, and a 1.4 cannot be created until it is approved and released |
+
+Before uploading (Kai):
+
+- [ ] Mac: look at Gruvbox in the window, the menu bar panel and a desktop widget, light and
+      dark. Not seen on a Mac yet: the Debug build shares the installed app's container, and
+      the installed app was running.
+- [ ] iPhone: add a Home Screen widget, switch Colours to Gruvbox, the widget follows.
+- [ ] Review prompt: after five scrubs that end with Now, three days in. A Debug build shows
+      the sheet every time; TestFlight never does.
+- [ ] Screenshots: the 1.2 sets still match Instrument. A Gruvbox shot is optional:
+      `-uitest-demo -uitest-palette gruvbox`.
+- [ ] Mac: type `9a tokyo` + Return in the window; Esc returns to now; ⌘V with "3pm PST Tuesday"
+      copied. (Services ▸ Show Time in Synchrona was checked 2026-11-28.)
+- [ ] Widgets: the Cities widget's arrows on iPhone and Mac; it drifts back to now after 15 minutes.
+- [ ] Reminders: turn on in Settings, allow notifications. A real one fires only in March.
+- [ ] Review notes: mention the paste button (above the strip) and the widget arrows.
+- [ ] Release the Mac 1.3 first, then create 1.4 on both platforms.

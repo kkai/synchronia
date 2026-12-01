@@ -23,15 +23,21 @@ struct SynchronaApp: App {
 
     #if os(macOS)
     @AppStorage(Preference.showsMenuBarExtra, store: .synchrona) private var showsMenuBarExtra = false
+    /// Registers the Services provider at launch (see `ServicesProvider`).
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
 
     init() {
         FontLoader.registerAll()
         // The data moved into the App Group for the widgets: iOS in 1.2, Mac in 1.3.
         AppGroup.migrate(from: .standard, to: .synchrona)
+        if !ReviewPrompt.isSuppressed { ReviewPrompt.registerLaunch() }
         let store = TimeZoneStore()
         store.onSave = { WidgetCenter.shared.reloadAllTimelines() }
         store.startClock()
+        #if os(macOS)
+        ServiceBridge.store = store
+        #endif
         _store = State(initialValue: store)
     }
 
@@ -60,14 +66,14 @@ struct SynchronaApp: App {
         Settings {
             SettingsView()
                 .environment(store)
-                .tint(Theme.meridian)
+                .modifier(ThemedTint())
         }
 
         // Off by default: a menu bar item is something people opt into.
         MenuBarExtra(isInserted: $showsMenuBarExtra) {
             MenuBarPanel()
                 .environment(store)
-                .tint(Theme.meridian)
+                .modifier(ThemedTint())
         } label: {
             MenuBarLabel(store: store)
         }
@@ -84,8 +90,54 @@ struct SynchronaApp: App {
     private var root: some View {
         ContentView()
             .environment(store)
-            .tint(Theme.meridian)
+            .modifier(ThemedTint())
     }
+}
+
+/// The accent colour, in a view of its own so it follows a palette change:
+/// read in `App.body` it would be read once.
+///
+/// Also where the app's own light/dark choice takes effect. On iOS that is
+/// `preferredColorScheme`, which covers the window and its sheets. On the Mac
+/// it is `NSApp.appearance`: one setting for every window the app owns,
+/// Settings and the menu bar panel included, which a per-view scheme does not
+/// reliably reach.
+struct ThemedTint: ViewModifier {
+    @AppStorage(Preference.appearance, store: .synchrona) private var appearance: AppAppearance = .system
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+            .tint(Theme.accent)
+            .task(id: appearance) { AppAppearance.apply(appearance) }
+        #else
+        content
+            .tint(Theme.accent)
+            .preferredColorScheme(appearance.colorScheme)
+        #endif
+    }
+}
+
+extension AppAppearance {
+    /// Nil follows the system.
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
+    }
+
+    #if os(macOS)
+    @MainActor
+    static func apply(_ appearance: AppAppearance) {
+        switch appearance {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+    #endif
 }
 
 #if os(macOS)
@@ -156,6 +208,52 @@ struct SynchronaCommands: Commands {
             Button("Jump to Now") { store.jumpToNow() }
                 .keyboardShortcut("0", modifiers: .command)
             Divider()
+        }
+    }
+}
+#endif
+
+#if os(macOS)
+import AppKit
+
+/// Services ▸ Show Time in Synchrona: select "3pm PST Tuesday" in any app,
+/// and the window comes forward showing that moment. Declared under
+/// `NSServices` in `Config/Synchrona-macOS-Info.plist` (merged into the
+/// generated Info.plist on the Mac only).
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let provider = ServicesProvider()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.servicesProvider = provider
+        NSUpdateDynamicServices()
+    }
+}
+
+final class ServicesProvider: NSObject {
+    /// The selector named by `NSMessage`; AppKit calls it on the main thread.
+    @objc func showTime(_ pasteboard: NSPasteboard, userData: String?,
+                        error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        guard let text = pasteboard.string(forType: .string) else { return }
+        MainActor.assumeIsolated { ServiceBridge.show(text) }
+    }
+}
+
+/// The way from a Services call (AppKit, outside SwiftUI) to the store.
+@MainActor
+enum ServiceBridge {
+    static weak var store: TimeZoneStore?
+
+    static func show(_ text: String) {
+        guard let store else { return }
+        if !store.show(timeIn: text, clockStyle: .current) { NSSound.beep() }
+        NSApp.activate()
+        if let window = NSApp.windows.first(where: { $0.identifier?.rawValue == WindowID.main && $0.canBecomeMain }) {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            // Closed: reopening the running app is what the Dock icon does,
+            // and SwiftUI answers it by bringing the window back.
+            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
+                                               configuration: NSWorkspace.OpenConfiguration())
         }
     }
 }
