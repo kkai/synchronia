@@ -44,6 +44,11 @@ final class TimeZoneStore {
     /// Whether the settings sheet is up (iOS; the Mac has a Settings scene).
     var isPresentingSettings = false
 
+    /// A line shown for a few seconds after a pasted or typed time: what was
+    /// read, and what it is here. Nil the rest of the time.
+    private(set) var notice: String?
+    @ObservationIgnored private var noticeTask: Task<Void, Never>?
+
     @ObservationIgnored private let userDefaults: UserDefaults
     @ObservationIgnored private let currentTimeZone: () -> TimeZone
     @ObservationIgnored private let clock: () -> Date
@@ -63,12 +68,27 @@ final class TimeZoneStore {
          calendar: @escaping () -> Calendar = { .current }) {
         self.userDefaults = userDefaults
         self.currentTimeZone = currentTimeZone
-        self.clock = clock
+        // `-uitest-date 2026-03-04T12:00:00Z`: the clock runs from that moment,
+        // for screenshots and checks that need a date near a clock change.
+        if let flag = arguments.firstIndex(of: "-uitest-date"), flag + 1 < arguments.count,
+           let start = ISO8601DateFormatter().date(from: arguments[flag + 1]) {
+            let skew = start.timeIntervalSince(clock())
+            self.clock = { clock().addingTimeInterval(skew) }
+        } else {
+            self.clock = clock
+        }
         self.calendar = calendar
         self.now = clock()
         // UI tests pass -uitest-reset for a deterministic starting state
         if arguments.contains("-uitest-reset") {
             userDefaults.removeObject(forKey: CityStorage.key)
+        }
+        // Test and screenshot runs start in the default colours. A run that
+        // failed half way through a Settings test once left Dark and Gruvbox
+        // saved, and every later audit measured the wrong screen.
+        if arguments.contains("-uitest-reset") || arguments.contains("-uitest-demo") {
+            userDefaults.removeObject(forKey: Preference.palette)
+            userDefaults.removeObject(forKey: Preference.appearance)
         }
         loadCities()
         refreshLocalCity(to: currentTimeZone())
@@ -166,6 +186,56 @@ final class TimeZoneStore {
             day = now
         }
         selection = .pinned(day: day, offset: min(max(offset, 0), 24 * 3600))
+    }
+
+    /// Pins `instant` exactly, on whatever day it falls: a pasted "3pm PST
+    /// Tuesday" lands on Tuesday, which the readout then names.
+    func pin(at instant: Date) {
+        let parts = calendar().dateComponents([.hour, .minute], from: instant)
+        selection = .pinned(day: instant,
+                            offset: TimeInterval((parts.hour ?? 0) * 3600 + (parts.minute ?? 0) * 60))
+    }
+
+    /// Reads a time out of `text` and shows it. Returns false, and says so,
+    /// when there is none.
+    @discardableResult
+    func show(timeIn text: String, clockStyle: ClockStyle, allowsBareHour: Bool = false) -> Bool {
+        guard let parsed = TimeParser.parse(text, now: now, localZone: currentTimeZone(),
+                                            cities: cities, allowsBareHour: allowsBareHour) else {
+            let quoted = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            flash("No time found in \u{201C}\(quoted.prefix(40))\u{201D}")
+            return false
+        }
+        pin(at: parsed.instant)
+        flash(Self.conversionLine(parsed, now: now, localZone: currentTimeZone(), clockStyle: clockStyle))
+        return true
+    }
+
+    /// "15:00 PST is Wed 00:00 here", or "Pinned at 15:30" for a time with no
+    /// zone. The weekday appears only when the day differs from today.
+    nonisolated static func conversionLine(_ parsed: ParsedTime, now: Date, localZone: TimeZone,
+                                           clockStyle: ClockStyle) -> String {
+        var format = clockStyle.timeFormat()
+        if clockStyle.showsMeridiem() { format += " a" }
+        func stamp(in zone: TimeZone) -> String {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            let sameDay = calendar.isDate(parsed.instant, inSameDayAs: now)
+            return DateFormatter.cached(format: sameDay ? format : "EEE " + format, timeZone: zone,
+                                        locale: Locale(identifier: "en_US_POSIX")).string(from: parsed.instant)
+        }
+        guard let label = parsed.zoneLabel else { return "Pinned at \(stamp(in: localZone))" }
+        return "\(stamp(in: parsed.timeZone)) \(label) is \(stamp(in: localZone)) here"
+    }
+
+    func flash(_ text: String) {
+        notice = text
+        noticeTask?.cancel()
+        noticeTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
     }
 
     /// The scrubber's position: wall-clock seconds into the day. Following now,

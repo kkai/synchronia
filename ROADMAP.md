@@ -42,6 +42,13 @@ city databases).
   (regular width, portrait), the landscape planner grid with one cursor (regular width, landscape;
   iPad too), toolbar buttons in the system's vertical strip on the Duo outer display. Not uploaded.
   The full meeting planner (working hours, EventKit) stays in 2.0.
+- **1.4 continued** (branch `release-1.4`, from `duo`, 2026-11-27): a second palette, Gruvbox
+  (Settings > Colours, widgets and menu bar panel included), and the review prompt. Built and
+  archived for iOS and macOS, not uploaded.
+  Then (Kai, 2026-11-28): an app-only Appearance, clock-change notices on every row plus opt-in
+  reminders, paste a time (iOS paste button, Mac ⌘V and Services), type a time on the Mac, and
+  hour arrows on the Cities widget. Still open from the 2026-11-27 ideas: working hours on the
+  bands, share as image, a quieter menu bar item, labels/sync/extra palettes for a Plus tier.
 - Still open from this plan: real sunrise/sunset (needs coordinates),
   scrubbing across days, fine scrub, watchOS, App Intents, iCloud sync,
   custom labels, the planner, the tip jar.

@@ -36,7 +36,7 @@ private struct LedgerRow: View {
 
     private var isLocal: Bool { reading.city.isLocal }
     private var primary: Color { isLocal ? Theme.onMeridian : Theme.paper }
-    private var secondary: Color { isLocal ? Theme.onMeridian.opacity(0.7) : Theme.mist }
+    private var secondary: Color { isLocal ? Theme.onMeridianQuiet(0.7) : Theme.mist }
     private var accent: Color { isLocal ? Theme.onMeridian : Theme.solar }
 
     var body: some View {
@@ -116,7 +116,7 @@ private struct CompactRow: View {
 
     private var isLocal: Bool { reading.city.isLocal }
     private var primary: Color { isLocal ? Theme.onMeridian : Theme.paper }
-    private var secondary: Color { isLocal ? Theme.onMeridian.opacity(0.7) : Theme.mist }
+    private var secondary: Color { isLocal ? Theme.onMeridianQuiet(0.7) : Theme.mist }
     private var accent: Color { isLocal ? Theme.onMeridian : Theme.solar }
 
     var body: some View {
@@ -272,14 +272,24 @@ struct CityListView: View {
     let entry: ClockEntry
     @Environment(\.widgetFamily) private var family
 
-    /// Your time first, then the list, eight at most.
-    private var cities: [CityTimeZone] { [entry.local] + entry.cities.prefix(7) }
+    /// Your time first, then the list, eight at most; one row fewer on the
+    /// large widget, which gives that space to the arrows.
+    private var cities: [CityTimeZone] { [entry.local] + entry.cities.prefix(family == .systemLarge ? 6 : 7) }
 
+    /// The rows show the shifted instant; the DAY badges still count from now.
     private func reading(_ city: CityTimeZone) -> Reading {
-        Reading(city: city, date: entry.date, reference: entry.date, style: entry.clockStyle)
+        Reading(city: city, date: entry.shown, reference: entry.date, style: entry.clockStyle)
     }
 
     var body: some View {
+        VStack(spacing: 1) {
+            rows
+            ShiftBar(entry: entry)
+        }
+        .containerBackground(for: .widget) { Theme.abyss }
+    }
+
+    private var rows: some View {
         Group {
             if entry.cities.isEmpty {
                 VStack(spacing: 1) {
@@ -287,10 +297,10 @@ struct CityListView: View {
                     EmptyListHint()
                 }
             } else if family == .systemLarge {
-                // Full rows, zone names included, up to eight.
+                // Full rows, zone names included, up to seven.
                 VStack(spacing: 1) {
-                    ForEach(cities) { LedgerRow(reading: reading($0), timeSize: cities.count > 6 ? 24 : 28) }
-                    if cities.count < 8 { Spacer(minLength: 0).frame(maxHeight: .infinity) }
+                    ForEach(cities) { LedgerRow(reading: reading($0), timeSize: cities.count > 5 ? 24 : 28) }
+                    if cities.count < 7 { Spacer(minLength: 0).frame(maxHeight: .infinity) }
                 }
             } else if cities.count <= 4 {
                 // Up to four fit the full-width rows of 1.2's first cut.
@@ -305,7 +315,6 @@ struct CityListView: View {
                 }
             }
         }
-        .containerBackground(for: .widget) { Theme.abyss }
     }
 
     private func column(_ cities: [CityTimeZone]) -> some View {
@@ -313,6 +322,57 @@ struct CityListView: View {
             ForEach(cities) { CompactRow(reading: reading($0)) }
             ForEach(cities.count..<4, id: \.self) { _ in Theme.panel }
         }
+    }
+}
+
+/// An hour earlier, back to now, an hour later: the list widget scrubs
+/// without opening the app. Buttons run intents in the extension (iOS 17,
+/// macOS 14), so this is the whole interaction.
+private struct ShiftBar: View {
+    let entry: ClockEntry
+
+    var body: some View {
+        HStack(spacing: 1) {
+            Button(intent: ShiftWidgetTimeIntent(hours: -1)) {
+                arrow("chevron.left")
+            }
+            .accessibilityLabel("One hour earlier")
+
+            Button(intent: ResetWidgetTimeIntent()) {
+                Text(center)
+                    .font(Theme.mono(11, medium: entry.shiftHours != 0, relativeTo: .caption2))
+                    .foregroundColor(entry.shiftHours == 0 ? Theme.mist : Theme.solar)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Theme.panel)
+            }
+            .accessibilityLabel(entry.shiftHours == 0 ? "Now" : "\(center). Back to now")
+            .disabled(entry.shiftHours == 0)
+
+            Button(intent: ShiftWidgetTimeIntent(hours: 1)) {
+                arrow("chevron.right")
+            }
+            .accessibilityLabel("One hour later")
+        }
+        .buttonStyle(.plain)
+        .frame(height: 26)
+    }
+
+    /// "Now", or "+2h · back to now".
+    private var center: String {
+        guard let label = WidgetShift.label(entry.shiftHours) else { return "Now" }
+        return "\(label) · back to now"
+    }
+
+    private func arrow(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundColor(Theme.paper)
+            .frame(width: 52)
+            .frame(maxHeight: .infinity)
+            .background(Theme.panel)
+            .contentShape(Rectangle())
     }
 }
 

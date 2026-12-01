@@ -1,4 +1,9 @@
-Version 1.3
+Version 1.4
 
-- Widgets on your Mac desktop and in Notification Center: your time and three cities (small, pick which city comes first), up to seven in two columns (medium), or eight full rows (large).
-- The widgets follow your city list, its order and your 12/24-hour setting.
+- Clock changes, a week ahead. When daylight saving is about to move the gap to one of your cities, its row says so: "Clocks change Sunday · gap 6h → 5h". Turn on reminders in Settings for a note the day before.
+- Type a time. Type 15:30, 3p or 9a tokyo anywhere in the window and press Return to jump there; Esc goes back to now.
+- Paste a time. Press Command-V with "3pm PST Tuesday" on the clipboard, or select it in any app and choose Services ▸ Show Time in Synchrona.
+- The Cities widget scrubs: arrows move it an hour back or ahead, the middle goes back to now. It returns to now on its own after a quarter of an hour.
+- A second colour palette: Gruvbox, warm paper and earth tones in place of the night blue. Choose it in Settings under Colours. It follows light and dark like the original, and the menu bar panel and the widgets wear it too.
+- Light or dark for Synchrona alone: Settings > Appearance, without changing the rest of your device.
+- Fixed: with the clock set to follow the system in a 12-hour region, times showed AM or PM twice.

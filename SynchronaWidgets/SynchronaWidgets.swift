@@ -47,7 +47,7 @@ struct CityListWidget: Widget {
             CityListView(entry: entry)
         }
         .configurationDisplayName("Cities")
-        .description("Your time and up to seven cities from your list.")
+        .description("Your time and up to seven of your cities. The arrows look an hour ahead or back.")
         .supportedFamilies([.systemMedium, .systemLarge])
         .contentMarginsDisabled()
     }

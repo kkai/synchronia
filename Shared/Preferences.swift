@@ -3,6 +3,14 @@ import Foundation
 /// Where a preference is stored, and the one place that name is spelled.
 enum Preference {
     static let clockStyle = "clockStyle"
+    /// The colour palette (a `Palette` raw value). In the App Group, so the
+    /// widgets wear it too.
+    static let palette = "palette"
+    /// Light, dark or the system's (an `AppAppearance` raw value). The app
+    /// only: the widgets follow the system, which draws their surroundings.
+    static let appearance = "appearance"
+    /// Opt-in: a notification the day before a clock change moves a gap.
+    static let dstReminders = "dstReminders"
     /// Mac: show the menu bar item.
     static let showsMenuBarExtra = "showsMenuBarExtra"
     /// Mac: the city the menu bar item shows beside local time (a city id).
@@ -57,5 +65,24 @@ enum ClockStyle: String, CaseIterable, Identifiable {
     /// Whether an AM/PM label is needed alongside the time.
     func showsMeridiem(locale: Locale = .current) -> Bool {
         timeFormat(locale: locale).contains("h")
+    }
+}
+
+/// Light or dark for this app alone, without changing the whole device.
+enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        // Not "Follow system": the clock picker already has that row, and
+        // two controls with one label are two things VoiceOver can't tell apart.
+        case .system: "System"
+        case .light: "Light"
+        case .dark: "Dark"
+        }
     }
 }

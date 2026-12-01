@@ -186,7 +186,9 @@ struct CityRow: View {
                 .monospacedDigit()
 
             Text(timeZoneAbbreviation(for: city))
-                .font(Theme.mono(11, relativeTo: .caption2))
+                // Medium, not Regular: the audit samples the drawn pixels, and
+                // the hairline 11pt mono read as "nearly passed" at 4.9:1.
+                .font(Theme.mono(11, medium: true, relativeTo: .caption2))
                 .foregroundColor(Theme.mist)
         }
     }
